@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mirror — paint on your own face</title>
+<meta name="description" content="Draw on a flat face map and watch it appear on your live face. Runs entirely in your browser; the camera never leaves your device.">
+<style>
+:root{--bg:#ecebe8;--ink:#1c1b19;--mute:#8d8a84;--line:#d9d6d0;--card:#f7f6f3;--acc:#1c1b19}
+@media (prefers-color-scheme:dark){:root{--bg:#161513;--ink:#ecebe8;--mute:#8a867f;--line:#2e2c29;--card:#1d1c1a;--acc:#ecebe8}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;min-height:100vh;padding:clamp(16px,3vw,36px)}
+h1{font:400 clamp(26px,3vw,34px)/1 "Iowan Old Style","Palatino Linotype",Georgia,serif;margin:0 0 6px;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:12px;max-width:60ch;margin:0 0 22px}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(14px,2.4vw,32px);align-items:start;max-width:1180px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.lab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;min-height:26px}
+.lab b{font:600 10px/1 inherit;letter-spacing:.16em;color:var(--mute)}
+.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+select,button,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer}
+button:hover,select:hover{border-color:var(--mute)}
+button:active{transform:scale(.97)}
+button.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.live{position:relative;background:#cfcdc8;border-radius:6px;overflow:hidden;aspect-ratio:4/3}
+canvas{display:block;width:100%;height:100%}
+#live{transform:scaleX(-1)}
+#vid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:rgba(236,235,232,.88);backdrop-filter:blur(6px)}
+@media (prefers-color-scheme:dark){.gate{background:rgba(22,21,19,.86)}}
+.gate p{margin:0;max-width:34ch;color:var(--mute);font-size:12px}
+.gate .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.gate button.p{background:var(--acc);color:var(--bg);border-color:var(--acc);padding:9px 16px;font-weight:600}
+.hint{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:4px 11px;font-size:11px;pointer-events:none;opacity:0;transition:opacity .25s}
+.hint.show{opacity:1}
+.status{margin-top:8px;color:var(--mute);font-size:11px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cv{background:var(--card);border:1px solid var(--line);border-radius:6px;aspect-ratio:512/640;touch-action:none;cursor:crosshair;overflow:hidden}
+#paint{transform:scaleX(-1)}
+.panel{margin-top:12px;display:grid;gap:11px}
+.row2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sw{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.sw i{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent;outline:1px solid var(--line);outline-offset:0;display:block}
+.sw i.on{border-color:var(--bg);outline:2px solid var(--ink)}
+.sw input[type=color]{width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.sl{display:grid;grid-template-columns:64px 1fr 40px;align-items:center;gap:10px;color:var(--mute)}
+.sl output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--ink)}
+label.ck{display:flex;gap:6px;align-items:center;color:var(--mute);cursor:pointer}
+.looks{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--mute)}
+.credit{margin-top:26px;color:var(--mute);font-size:11px;max-width:1180px}
+</style>
+</head>
+<body>
+<h1>Mirror</h1>
+<p class="sub">Paint on the flat face map on the right and it lands on your live face on the left. Everything runs in your browser; your camera feed never leaves this page.</p>
+
+<div class="grid">
+  <section>
+    <div class="lab"><b>LIVE</b>
+      <div class="tools">
+        <span style="color:var(--mute)">Blend</span>
+        <select id="blend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="overlay">Overlay</option><option value="soft-light">Soft light</option></select>
+        <button id="regen" title="Re-map the face while looking straight at the camera">Re-map</button>
+        <button id="shot">Save PNG</button>
+      </div>
+    </div>
+    <div class="live">
+      <video id="vid" playsinline muted></video>
+      <canvas id="live" width="640" height="480"></canvas>
+      <div class="hint" id="hint">Look straight at the camera</div>
+      <div class="gate" id="gate">
+        <div style="font:400 22px/1.1 'Iowan Old Style',Georgia,serif">Ready when you are</div>
+        <p>Allow the camera to paint on your real face, or try the demo face to see how it works first.</p>
+        <div class="row"><button class="p" id="goCam">Start camera</button><button id="goDemo">Try demo face</button></div>
+        <p id="err" style="color:#c0392b"></p>
+      </div>
+    </div>
+    <div class="status"><span id="st">Idle</span><span id="fps"></span></div>
+  </section>
+
+  <section>
+    <div class="lab"><b>CANVAS</b>
+      <div class="tools">
+        <button id="undo">Undo</button>
+        <button id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="cv"><canvas id="paint" width="512" height="640"></canvas></div>
+    <div class="panel">
+      <div class="row2">
+        <div class="tools"><button id="tBrush" class="on">Brush</button><button id="tErase">Eraser</button></div>
+        <div class="sw" id="sw"></div>
+        <label class="ck"><input type="checkbox" id="sym"> Symmetry</label>
+      </div>
+      <div class="sl"><span>Size</span><input type="range" id="size" min="4" max="120" value="34"><output id="oSize"></output></div>
+      <div class="sl"><span>Strength</span><input type="range" id="str" min="5" max="100" value="55"><output id="oStr"></output></div>
+      <div class="sl"><span>Softness</span><input type="range" id="soft" min="0" max="100" value="60"><output id="oSoft"></output></div>
+      <div class="looks"><span>Quick looks</span><button data-look="clown">Clown</button><button data-look="navi">Blue spirit</button><button data-look="rainbow">Rainbow lids</button></div>
+    </div>
+  </section>
+</div>
+<p class="credit">A study after a face-painting web app shown by @gnani.dev · by Manisha Baroliya. Face tracking uses MediaPipe Face Landmarker, loaded from a CDN when you start the camera.</p>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const W=512,H=640;
+const live=$('#live'),L=live.getContext('2d'),vid=$('#vid');
+const paint=$('#paint'),D=paint.getContext('2d');
+const P=document.createElement('canvas');P.width=W;P.height=H;const PC=P.getContext('2d');
+const tmp=document.createElement('canvas');tmp.width=640;tmp.height=480;const TC=tmp.getContext('2d');
+
+/* ---------- state ---------- */
+let mode='idle';           // idle | demo | cam
+let color='#e11d48',tool='brush',dirty=true;
+let blend='source-over';
+const undoStack=[];
+/* anchors in UV space (demo values; camera values filled at calibration) */
+let A={cx:256,cy:320,rx:200,ry:260,eyeA:[180,262],eyeB:[332,262],mouth:[256,436],ew:76};
+/* camera mesh */
+let FL=null,tris=[],uv=null,ovalIdx=[],guides=null,calibrated=false,lastLm=null,okFrames=0;
+
+/* ---------- palette & sliders ---------- */
+const COLORS=['#111111','#e11d48','#f97316','#facc15','#16a34a','#2563eb','#7c3aed','#f472b6','#ffffff'];
+const sw=$('#sw');
+COLORS.forEach((c,i)=>{const e=document.createElement('i');e.style.background=c;e.dataset.c=c;if(c===color)e.className='on';e.onclick=()=>pick(c);sw.appendChild(e)});
+const cp=document.createElement('input');cp.type='color';cp.value='#e11d48';cp.oninput=()=>pick(cp.value);sw.appendChild(cp);
+function pick(c){color=c;tool='brush';sync();[...sw.children].forEach(e=>e.classList&&e.classList.toggle('on',e.dataset&&e.dataset.c===c))}
+function sync(){$('#tBrush').classList.toggle('on',tool==='brush');$('#tErase').classList.toggle('on',tool==='erase')}
+$('#tBrush').onclick=()=>{tool='brush';sync()};$('#tErase').onclick=()=>{tool='erase';sync()};
+['size','str','soft'].forEach(id=>{const e=$('#'+id),o=$('#o'+id[0].toUpperCase()+id.slice(1));const f=()=>o.textContent=e.value+(id==='size'?'px':'%');e.oninput=f;f()});
+$('#blend').onchange=e=>blend=e.target.value;
+
+/* ---------- painting ---------- */
+function snap(){undoStack.push(PC.getImageData(0,0,W,H));if(undoStack.length>25)undoStack.shift()}
+function stamp(x,y){
+  const r=+$('#size').value/2,a=+$('#str').value/100*.3,soft=+$('#soft').value/100;
+  PC.globalCompositeOperation=tool==='erase'?'destination-out':'source-over';
+  const g=PC.createRadialGradient(x,y,0,x,y,r),hard=Math.max(0,1-soft);
+  const col=tool==='erase'?'#000':color;
+  g.addColorStop(0,rgba(col,a));g.addColorStop(Math.min(.999,hard),rgba(col,a));g.addColorStop(1,rgba(col,0));
+  PC.fillStyle=g;PC.beginPath();PC.arc(x,y,r,0,7);PC.fill();PC.globalCompositeOperation='source-over';
+}
+function rgba(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+function seg(x0,y0,x1,y1){
+  const d=Math.hypot(x1-x0,y1-y0),step=Math.max(2,+$('#size').value*.12),n=Math.max(1,Math.ceil(d/step));
+  for(let i=1;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;stamp(x,y);if($('#sym').checked)stamp(2*A.cx-x,y)}
+  dirty=true;
+}
+let drawing=false,lx=0,ly=0;
+function pos(e){const b=paint.getBoundingClientRect();return[(1-(e.clientX-b.left)/b.width)*W,(e.clientY-b.top)/b.height*H]}
+paint.addEventListener('pointerdown',e=>{e.preventDefault();paint.setPointerCapture(e.pointerId);snap();drawing=true;[lx,ly]=pos(e);seg(lx,ly,lx,ly)});
+paint.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=pos(e);seg(lx,ly,x,y);lx=x;ly=y});
+['pointerup','pointercancel'].forEach(t=>paint.addEventListener(t,()=>drawing=false));
+$('#undo').onclick=()=>{const s=undoStack.pop();if(s){PC.putImageData(s,0,0);dirty=true}};
+$('#reset').onclick=()=>{snap();PC.clearRect(0,0,W,H);dirty=true};
+addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();$('#undo').click()}});
+
+/* ---------- quick looks ---------- */
+function ovalPath(c){
+  c.beginPath();
+  if(mode==='cam'&&uv&&ovalIdx.length){ovalIdx.forEach((k,i)=>{const p=uv[k];i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])});c.closePath()}
+  else c.ellipse(A.cx,A.cy,A.rx,A.ry,0,0,7);
+}
+function blob(c,x,y,rx,ry,col,a,blur){c.save();c.filter=`blur(${blur}px)`;c.globalAlpha=a;c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();c.restore()}
+function look(n){
+  snap();PC.clearRect(0,0,W,H);const e=A.ew,[ax,ay]=A.eyeA,[bx,by]=A.eyeB,[mx,my]=A.mouth;
+  PC.save();ovalPath(PC);PC.clip();
+  if(n==='clown'){
+    PC.fillStyle='rgba(250,250,250,.96)';PC.fillRect(0,0,W,H);
+    [[ax,ay],[bx,by]].forEach(([x,y])=>blob(PC,x,y,e*.95,e*.8,'#050505',.95,9));
+    PC.strokeStyle='#050505';PC.globalAlpha=.55;PC.lineWidth=5;PC.lineCap='round';
+    [[ax,ay],[bx,by]].forEach(([x,y])=>{PC.beginPath();PC.moveTo(x,y+e*.7);PC.lineTo(x+(x<A.cx?-8:8),y+e*2.3);PC.stroke()});PC.globalAlpha=1;
+    PC.restore();
+    PC.strokeStyle='#d90429';PC.lineCap='round';PC.lineWidth=e*.5;PC.beginPath();PC.moveTo(mx-e*1.5,my-e*.2);PC.quadraticCurveTo(mx,my+e*1.1,mx+e*1.5,my-e*.2);PC.stroke();
+    blob(PC,mx,my+e*.15,e*.95,e*.28,'#d90429',.95,3);
+  }else if(n==='navi'){
+    PC.fillStyle='rgba(34,119,200,.82)';PC.fillRect(0,0,W,H);
+    PC.strokeStyle='rgba(10,45,110,.8)';PC.lineCap='round';
+    for(let i=0;i<6;i++){PC.lineWidth=4-i*.4;PC.beginPath();const y=A.cy-A.ry*.62+i*14;PC.moveTo(A.cx-e*1.8,y+10);PC.quadraticCurveTo(A.cx,y-12,A.cx+e*1.8,y+10);PC.stroke()}
+    [-1,1].forEach(s=>{for(let i=0;i<4;i++){PC.lineWidth=3;PC.beginPath();const x=A.cx+s*e*1.55,y=ay+e*(.7+i*.35);PC.moveTo(x,y);PC.quadraticCurveTo(x+s*e*.5,y+8,x+s*e*.95,y-4);PC.stroke()}});
+    PC.fillStyle='rgba(255,255,255,.9)';[-1,1].forEach(s=>{for(let i=0;i<7;i++){PC.beginPath();PC.arc(A.cx+s*(e*.5+i*10),ay+e*(1.1+(i%3)*.2),2.4,0,7);PC.fill()}});
+    PC.restore();blob(PC,mx,my,e*.6,e*.18,'#6b3fa0',.9,2);
+  }else{
+    blob(PC,A.cx-e*1.5,ay+e*.9,e*.7,e*.5,'#f472b6',.5,16);blob(PC,A.cx+e*1.5,ay+e*.9,e*.7,e*.5,'#f472b6',.5,16);
+    [[ax,ay],[bx,by]].forEach(([x,y])=>{
+      ['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#8b5cf6'].forEach((c,i)=>blob(PC,x,y-e*.38-i*e*.1,e*(.95-i*.05),e*.16,c,.85,3));
+    });
+    PC.restore();blob(PC,mx,my,e*.9,e*.3,'#e11d48',.92,2.5);
+  }
+  if(n!=='rainbow'&&n!=='clown'&&n!=='navi')PC.restore();
+  dirty=true;
+}
+document.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>look(b.dataset.look));
+
+/* ---------- canvas panel render ---------- */
+function drawGuides(c){
+  c.save();c.strokeStyle='rgba(60,40,20,.22)';c.lineWidth=1.5;c.lineJoin='round';
+  if(mode==='cam'&&guides&&uv){
+    guides.forEach(list=>{c.beginPath();list.forEach(([a,b])=>{c.moveTo(uv[a][0],uv[a][1]);c.lineTo(uv[b][0],uv[b][1])});c.stroke()});
+  }else{
+    const [ax,ay]=A.eyeA,[bx,by]=A.eyeB,[mx,my]=A.mouth,e=A.ew;
+    c.beginPath();c.ellipse(ax,ay,e*.55,e*.22,0,0,7);c.moveTo(bx+e*.55,by);c.ellipse(bx,by,e*.55,e*.22,0,0,7);
+    c.moveTo(ax-e*.7,ay-e*.62);c.quadraticCurveTo(ax,ay-e*.9,ax+e*.7,ay-e*.62);c.moveTo(bx-e*.7,by-e*.62);c.quadraticCurveTo(bx,by-e*.9,bx+e*.7,by-e*.62);
+    c.moveTo(A.cx,ay+e*.2);c.lineTo(A.cx-8,my-e*.75);c.quadraticCurveTo(A.cx,my-e*.55,A.cx+8,my-e*.75);
+    c.moveTo(mx-e*.55,my);c.quadraticCurveTo(mx,my+e*.35,mx+e*.55,my);c.quadraticCurveTo(mx,my-e*.12,mx-e*.55,my);c.stroke();
+  }
+  c.restore();
+}
+function drawCanvasPanel(){
+  D.clearRect(0,0,W,H);D.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--card')||'#f7f6f3';D.fillRect(0,0,W,H);
+  if(mode==='idle'){D.fillStyle='rgba(120,110,100,.5)';D.font='500 15px sans-serif';D.textAlign='center';D.fillText('Start the camera or demo face',W/2,H/2);return}
+  D.save();ovalPath(D);D.fillStyle='#d6a27a';D.fill();D.clip();
+  D.drawImage(P,0,0);drawGuides(D);D.restore();
+  D.save();ovalPath(D);D.strokeStyle='rgba(60,40,20,.25)';D.lineWidth=2;D.stroke();D.restore();
+}
+
+/* ---------- demo face ---------- */
+let t0=performance.now();
+function drawDemo(now){
+  const t=(now-t0)/1000,W2=640,H2=480;
+  L.setTransform(1,0,0,1,0,0);
+  const g=L.createLinearGradient(0,0,0,H2);g.addColorStop(0,'#bdb7ad');g.addColorStop(1,'#8f897f');L.fillStyle=g;L.fillRect(0,0,W2,H2);
+  L.fillStyle='rgba(0,0,0,.08)';L.fillRect(0,0,120,H2);
+  const k=.56,rot=Math.sin(t*.9)*.07,dx=Math.sin(t*.6)*22,dy=Math.sin(t*1.1)*7;
+  L.save();L.translate(W2/2+dx,H2/2+8+dy);L.rotate(rot);L.scale(k,k);L.translate(-A.cx,-A.cy);
+  /* shoulders + hair + neck */
+  L.fillStyle='#51453f';L.beginPath();L.ellipse(A.cx,A.cy+470,360,170,0,0,7);L.fill();
+  L.fillStyle='#c68e68';L.fillRect(A.cx-95,A.cy+150,190,200);
+  L.fillStyle='#17120f';L.beginPath();L.ellipse(A.cx,A.cy-60,250,260,0,0,7);L.fill();
+  L.beginPath();L.ellipse(A.cx,A.cy,A.rx,A.ry,0,0,7);L.fillStyle='#d6a27a';L.fill();
+  L.save();L.beginPath();L.ellipse(A.cx,A.cy,A.rx,A.ry,0,0,7);L.clip();
+  /* features */
+  const blink=(Math.sin(t*1.7)>.985||(t%4.2)<.14)?.12:1;
+  L.fillStyle='#fff';[A.eyeA,A.eyeB].forEach(([x,y])=>{L.beginPath();L.ellipse(x,y,A.ew*.5,A.ew*.2*blink,0,0,7);L.fill();L.fillStyle='#2b1b12';L.beginPath();L.ellipse(x+Math.sin(t)*6,y,A.ew*.17,A.ew*.17*blink,0,0,7);L.fill();L.fillStyle='#fff'});
+  L.strokeStyle='#2a1a10';L.lineWidth=9;L.lineCap='round';
+  [A.eyeA,A.eyeB].forEach(([x,y])=>{L.beginPath();L.moveTo(x-A.ew*.6,y-A.ew*.62);L.quadraticCurveTo(x,y-A.ew*.92,x+A.ew*.6,y-A.ew*.62);L.stroke()});
+  L.strokeStyle='rgba(120,70,40,.5)';L.lineWidth=5;L.beginPath();L.moveTo(A.cx,A.eyeA[1]+10);L.lineTo(A.cx-10,A.mouth[1]-60);L.quadraticCurveTo(A.cx,A.mouth[1]-44,A.cx+10,A.mouth[1]-60);L.stroke();
+  L.fillStyle='#b9605b';L.beginPath();L.moveTo(A.mouth[0]-42,A.mouth[1]);L.quadraticCurveTo(A.mouth[0],A.mouth[1]+30+Math.sin(t*2)*4,A.mouth[0]+42,A.mouth[1]);L.quadraticCurveTo(A.mouth[0],A.mouth[1]-9,A.mouth[0]-42,A.mouth[1]);L.fill();
+  /* paint on top */
+  L.globalCompositeOperation=blend;L.drawImage(P,0,0);L.globalCompositeOperation='source-over';
+  L.restore();L.restore();
+}
+
+/* ---------- camera + mediapipe ---------- */
+function aff(s,d){ // affine mapping three src pts -> three dst pts ; returns [a,b,c,d,e,f]
+  const[x0,y0,x1,y1,x2,y2]=s,[u0,v0,u1,v1,u2,v2]=d,det=x0*(y1-y2)-y0*(x1-x2)+(x1*y2-x2*y1);
+  if(Math.abs(det)<1e-6)return null;
+  const a=(u0*(y1-y2)-y0*(u1-u2)+(u1*y2-u2*y1))/det,c=(x0*(u1-u2)-u0*(x1-x2)+(x1*u2-x2*u1))/det,e=(x0*(y1*u2-y2*u1)-y0*(x1*u2-x2*u1)+u0*(x1*y2-x2*y1))/det;
+  const b=(v0*(y1-y2)-y0*(v1-v2)+(v1*y2-v2*y1))/det,d2=(x0*(v1-v2)-v0*(x1-x2)+(x1*v2-x2*v1))/det,f=(x0*(y1*v2-y2*v1)-y0*(x1*v2-x2*v1)+v0*(x1*y2-x2*y1))/det;
+  return[a,b,c,d2,e,f];
+}
+function buildTris(){
+  const adj=new Map();
+  FL.FACE_LANDMARKS_TESSELATION.forEach(({start:a,end:b})=>{(adj.get(a)||adj.set(a,new Set()).get(a)).add(b);(adj.get(b)||adj.set(b,new Set()).get(b)).add(a)});
+  const out=[];
+  adj.forEach((na,a)=>{na.forEach(b=>{if(b<=a)return;adj.get(b).forEach(c=>{if(c>b&&na.has(c))out.push([a,b,c])})})});
+  tris=out;
+  const uniq=l=>[...new Set(l.flatMap(({start,end})=>[start,end]))];
+  ovalIdx=uniq(FL.FACE_LANDMARKS_FACE_OVAL);
+  guides=[FL.FACE_LANDMARKS_LEFT_EYE,FL.FACE_LANDMARKS_RIGHT_EYE,FL.FACE_LANDMARKS_LEFT_EYEBROW,FL.FACE_LANDMARKS_RIGHT_EYEBROW,FL.FACE_LANDMARKS_LIPS].map(l=>l.map(({start,end})=>[start,end]));
+}
+function calibrate(lm){
+  const asp=640/480,p=lm.map(q=>[q.x*asp,q.y]);
+  const ea=avg(p,[33,133]),eb=avg(p,[263,362]),ang=Math.atan2(eb[1]-ea[1],eb[0]-ea[0]),ca=Math.cos(-ang),sa=Math.sin(-ang);
+  const r=p.map(([x,y])=>[x*ca-y*sa,x*sa+y*ca]);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;ovalIdx.forEach(i=>{const q=r[i];x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});
+  const sc=Math.min((W-90)/(x1-x0),(H-70)/(y1-y0)),ox=(W-(x1-x0)*sc)/2-x0*sc,oy=(H-(y1-y0)*sc)/2-y0*sc;
+  uv=r.map(([x,y])=>[x*sc+ox,y*sc+oy]);
+  tris=tris.filter(t=>t.every(i=>i<uv.length));
+  src=tris.map(t=>{const a=uv[t[0]],b=uv[t[1]],c=uv[t[2]];const s=[a[0],a[1],b[0],b[1],c[0],c[1]];return{s,bx:Math.min(a[0],b[0],c[0])-1,by:Math.min(a[1],b[1],c[1])-1,bw:Math.max(a[0],b[0],c[0])-Math.min(a[0],b[0],c[0])+2,bh:Math.max(a[1],b[1],c[1])-Math.min(a[1],b[1],c[1])+2}});
+  const at=idx=>{const q=uv[idx[0]],w=uv[idx[1]];return[(q[0]+w[0])/2,(q[1]+w[1])/2]};
+  const mc=[61,291,13,14].map(i=>uv[i]);
+  A={cx:W/2,cy:(y0*sc+oy+y1*sc+oy)/2,rx:(x1-x0)*sc/2,ry:(y1-y0)*sc/2,eyeA:at([33,133]),eyeB:at([263,362]),mouth:[mc.reduce((s,q)=>s+q[0],0)/4,mc.reduce((s,q)=>s+q[1],0)/4],ew:Math.hypot(uv[133][0]-uv[33][0],uv[133][1]-uv[33][1])*1.5};
+  A.cx=(A.eyeA[0]+A.eyeB[0])/2;
+  calibrated=true;dirty=true;
+}
+function avg(p,ix){return[(p[ix[0]][0]+p[ix[1]][0])/2,(p[ix[0]][1]+p[ix[1]][1])/2]}
+let src=[];
+let marker=null;
+function drawCam(now){
+  L.setTransform(1,0,0,1,0,0);L.drawImage(vid,0,0,640,480);
+  if(!marker||vid.readyState<2)return;
+  let res;try{res=marker.detectForVideo(vid,now)}catch(e){return}
+  const lm=res&&res.faceLandmarks&&res.faceLandmarks[0];
+  const hint=$('#hint');
+  if(!lm){hint.textContent='No face found';hint.classList.add('show');return}
+  lastLm=lm;
+  if(!calibrated){
+    const yaw=(lm[1].x-lm[234].x)/((lm[454].x-lm[234].x)||1);
+    hint.textContent='Look straight at the camera';hint.classList.add('show');
+    if(Math.abs(yaw-.5)<.06){if(++okFrames>8)calibrate(lm)}else okFrames=0;
+    return;
+  }
+  hint.classList.remove('show');
+  TC.setTransform(1,0,0,1,0,0);TC.clearRect(0,0,640,480);
+  const pts=lm.map(q=>[q.x*640,q.y*480]);
+  for(let i=0;i<tris.length;i++){
+    const t=tris[i],s=src[i];if(!s)continue;
+    const a=pts[t[0]],b=pts[t[1]],c=pts[t[2]];
+    const m=aff(s.s,[a[0],a[1],b[0],b[1],c[0],c[1]]);if(!m)continue;
+    const cx=(a[0]+b[0]+c[0])/3,cy=(a[1]+b[1]+c[1])/3;
+    const ex=p=>{const dx=p[0]-cx,dy=p[1]-cy,d=Math.hypot(dx,dy)||1;return[p[0]+dx/d*.7,p[1]+dy/d*.7]};
+    const ea=ex(a),eb=ex(b),ec=ex(c);
+    TC.save();TC.beginPath();TC.moveTo(ea[0],ea[1]);TC.lineTo(eb[0],eb[1]);TC.lineTo(ec[0],ec[1]);TC.closePath();TC.clip();
+    TC.setTransform(m[0],m[1],m[2],m[3],m[4],m[5]);
+    TC.drawImage(P,s.bx,s.by,s.bw,s.bh,s.bx,s.by,s.bw,s.bh);TC.restore();
+  }
+  L.globalCompositeOperation=blend;L.drawImage(tmp,0,0);L.globalCompositeOperation='source-over';
+}
+
+async function startCam(){
+  $('#err').textContent='';$('#goCam').disabled=true;$('#goCam').textContent='Loading…';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'},audio:false});
+    vid.srcObject=stream;await vid.play();
+    const mp=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    FL=mp.FaceLandmarker;
+    const fs=await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    const opts=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1});
+    try{marker=await FL.createFromOptions(fs,opts('GPU'))}catch(e){marker=await FL.createFromOptions(fs,opts('CPU'))}
+    buildTris();calibrated=false;okFrames=0;
+    mode='cam';$('#gate').style.display='none';$('#st').textContent='Face tracking on';dirty=true;
+  }catch(e){
+    $('#err').textContent=(e&&e.name==='NotAllowedError')?'Camera permission was denied. You can still try the demo face.':'Could not start the camera ('+(e&&e.message||e)+'). Try the demo face instead.';
+    $('#goCam').disabled=false;$('#goCam').textContent='Start camera';
+    if(vid.srcObject){vid.srcObject.getTracks().forEach(t=>t.stop());vid.srcObject=null}
+  }
+}
+function startDemo(){mode='demo';A={cx:256,cy:320,rx:200,ry:260,eyeA:[180,262],eyeB:[332,262],mouth:[256,436],ew:76};$('#gate').style.display='none';$('#st').textContent='Demo face (no camera)';dirty=true}
+$('#goCam').onclick=startCam;$('#goDemo').onclick=startDemo;
+$('#regen').onclick=()=>{if(mode==='cam'){calibrated=false;okFrames=0;PC.clearRect(0,0,W,H);dirty=true}};
+$('#shot').onclick=()=>{if(mode==='idle')return;const a=document.createElement('a');const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d');x.translate(640,0);x.scale(-1,1);x.drawImage(live,0,0);a.href=c.toDataURL('image/png');a.download='mirror.png';a.click()};
+
+/* ---------- loop ---------- */
+let fr=0,ft=performance.now();
+function loop(now){
+  if(mode==='demo')drawDemo(now);else if(mode==='cam')drawCam(now);
+  if(dirty||mode==='idle'&&!loop.d){drawCanvasPanel();dirty=false;loop.d=1}
+  fr++;if(now-ft>1000){if(mode!=='idle')$('#fps').textContent=Math.round(fr*1000/(now-ft))+' fps';fr=0;ft=now}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__mirror={look,startDemo,P,get mode(){return mode}};
+})();
+</script>
+<script src="../_shared/dk.js" defer></script>
+</body>
+</html>

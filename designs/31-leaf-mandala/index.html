@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaf Mandala — every pixel begins with Python</title>
+<meta name="description" content="A turtle-style generative mandala of hatched green leaves, glass orbs and wireframe spikes, drawn stroke by stroke while its Python source runs underneath.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--ink:#e7e7e2;--mute:#6f716c;--panel:#0b0c0b;--line:#1d1f1c;--acc:#3ddc5a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:13px/1.45 "JetBrains Mono",ui-monospace,Menlo,monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:clamp(12px,3vw,28px) 16px 40px}
+.wrap{width:100%;max-width:620px}
+.art{position:relative;width:100%;aspect-ratio:1}
+.art canvas{position:absolute;inset:0;width:100%;height:100%}
+.sig{position:absolute;right:13%;bottom:21%;font:28px/1 "Pinyon Script",cursive;color:rgba(255,255,255,.55);pointer-events:none}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 10px;color:var(--mute);font-size:11px}
+.bar .grp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{font:inherit;font-size:11px;color:var(--ink);background:#111311;border:1px solid #262924;border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:#4a4f47}
+button.on{border-color:var(--acc);color:var(--acc)}
+.chip{width:18px;height:18px;border-radius:50%;padding:0;border:2px solid #222}
+.chip.on{border-color:#fff}
+.code{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.code .hd{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#121512;border-bottom:1px solid var(--line);color:#9aa097;font-size:11px}
+.code .hd i{width:9px;height:9px;border-radius:50%;background:#2a2d29;display:inline-block}
+.code .hd .r{margin-left:auto;color:var(--acc)}
+pre{margin:0;height:min(34vh,290px);overflow:hidden;padding:8px 0;font-size:12px;position:relative}
+pre .l{display:block;padding:0 12px 0 0;white-space:pre;transition:background .15s}
+pre .l.cur{background:rgba(61,220,90,.12)}
+pre .n{display:inline-block;width:40px;text-align:right;padding-right:12px;color:#3b3f39;user-select:none}
+.kw{color:#c678dd}.fn{color:#61afef}.st{color:#98c379}.nu{color:#d19a66}.cm{color:#5c6370;font-style:italic}.bi{color:#56b6c2}
+.cap{margin-top:12px;color:var(--mute);font-size:11px;text-align:center}
+@media (prefers-reduced-motion:reduce){pre .l{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="art"><canvas id="cv"></canvas><canvas id="cur"></canvas><div class="sig">manisha</div></div>
+  <div class="bar">
+    <div class="grp"><button id="replay">↺ Replay</button><button id="pause">❚❚ Pause</button><button id="spd">1×</button></div>
+    <div class="grp" id="pal"></div>
+    <div class="grp"><span id="prog">0%</span></div>
+  </div>
+  <div class="code">
+    <div class="hd"><i></i><i></i><i></i><span>mandala.py</span><span class="r" id="run">● running</span></div>
+    <pre id="src"></pre>
+  </div>
+  <p class="cap">✨ Every pixel begins with Python. A study after a turtle-graphics mandala by @progzeina · by Manisha Baroliya</p>
+</div>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),cur=$('#cur'),X=cv.getContext('2d'),C=cur.getContext('2d');
+const S=1000;let DPR=1;
+function size(){DPR=Math.min(2,devicePixelRatio||1);[cv,cur].forEach(c=>{c.width=S*DPR;c.height=S*DPR});}
+
+/* ---------------- python source shown in the panel ---------------- */
+const SRC=`import turtle as t
+import math as m
+import random as r
+import time
+
+r.seed(5)
+s = t.Screen(); s.setup(800, 800); s.bgcolor('black'); s.tracer(0)
+p = t.Turtle(); p.hideturtle(); p.speed(0)
+
+def step(d=0.05):
+    s.update(); time.sleep(d)
+
+def mix(c1, c2, f):
+    a, b = hx(c1), hx(c2)
+    return '#%02x%02x%02x' % tuple(int(a[i] + (b[i] - a[i]) * f) for i in range(3))
+
+def P(rad, a):
+    return rad * m.cos(m.radians(a)), rad * m.sin(m.radians(a))
+
+def shape(pts, fill, line=None, w=1):
+    p.penup(); p.goto(pts[0]); p.color(line or fill, fill)
+    p.pensize(w); p.begin_fill(); p.pendown()
+    for q in pts[1:]: p.goto(q)
+    p.goto(pts[0]); p.end_fill()
+
+# ---- 1. wireframe spikes
+def spike(a, r0, r1, half, rings=8):
+    for j in range(rings):
+        k = j / rings
+        tip = P(r1 - j * 9, a)
+        l, rt = P(r0 + j * 4, a - half * (1 - k)), P(r0 + j * 4, a + half * (1 - k))
+        shape([P(r0, a), l, tip, rt], '#000000', mix('#2c2c2c', '#9a9a9a', k))
+        step(0.01)
+
+for k in range(24):
+    spike(k * 15, 285, 470 - (k % 2) * 60, 12)
+
+# ---- 2. hatched leaves
+def prof(k, w):
+    return w * m.sin(m.pi * k ** 0.7) ** 0.9
+
+def leaf(a, r0, r1, w, n=22):
+    u = (m.cos(m.radians(a)), m.sin(m.radians(a)))
+    v = (-u[1], u[0])
+    L, R = [], []
+    for i in range(n + 1):
+        k = i / n
+        al = r0 + (r1 - r0) * k
+        hw = prof(k, w)
+        L.append((u[0]*al + v[0]*hw, u[1]*al + v[1]*hw))
+        R.append((u[0]*al - v[0]*hw, u[1]*al - v[1]*hw))
+    return L, R
+
+def fine_leaf(a, r0, r1, w, dark, bright, n=44):
+    L, R = leaf(a, r0, r1, w)
+    shape(L, mix(dark, '#000000', 0.4))
+    shape(R, mix(dark, '#000000', 0.2))
+    for i in range(n):
+        k = 0.02 + 0.88 * i / n
+        top = bright if i % 2 else mix(dark, bright, 0.6)
+        vein(a, r0, r1, w, k, top)
+        step(0.002)
+
+for k in range(12):
+    fine_leaf(k * 30 + 15, 225, 450, 78, '#0b3a12', '#92f066')
+
+# ---- 3. rings and glass orbs
+for rr in range(190, 300, 22):
+    p.penup(); p.goto(0, -rr); p.pendown(); p.color('#707070'); p.circle(rr)
+for k in range(12):
+    a = 15 + 30 * k
+    c = P(250, a)
+    for rad in range(48, 8, -6):
+        circ(c, rad, '#161616', mix('#555555', '#1c1c1c', rad / 48))
+    sphere(c, 17, '#0a5a1a', '#9af97a')
+    step(0.04)
+
+# ---- 4. inner wreath
+for k in range(20):
+    a = k * 18 + r.uniform(-3, 3)
+    fine_leaf(a, 100, 182, 25, '#0e4a16', '#6edc4c', n=10)
+    step(0.03)
+
+t.done()`;
+
+const LINES=SRC.split('\n');
+const KW=/\b(import|as|def|return|for|in|if|else|range|lambda|None|and|or)\b/g;
+function hl(s){
+  const esc=s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const ci=esc.indexOf('#');let code=esc,cm='';
+  // only treat '#' as a comment when it is not inside a string
+  if(ci>=0){const q=(esc.slice(0,ci).match(/'/g)||[]).length;if(q%2===0){code=esc.slice(0,ci);cm='<span class="cm">'+esc.slice(ci)+'</span>'}}
+  code=code.replace(/('[^']*')/g,'\u0001$1\u0002')
+    .replace(/\b(\d+\.?\d*)\b/g,'<span class="nu">$1</span>')
+    .replace(KW,'<span class="kw">$1</span>')
+    .replace(/\b([a-zA-Z_]\w*)(?=\()/g,'<span class="fn">$1</span>')
+    .replace(/\u0001([^\u0002]*)\u0002/g,(_,s)=>'<span class="st">'+s.replace(/<[^>]+>/g,'')+'</span>');
+  return code+cm;
+}
+const pre=$('#src');
+pre.innerHTML=LINES.map((l,i)=>`<span class="l"><span class="n">${i+1}</span>${hl(l)}</span>`).join('');
+const lineEls=[...pre.children];
+const find=s=>LINES.findIndex(l=>l.includes(s));
+const LN={spike:find("shape([P(r0, a)"),spikeStep:find('step(0.01)'),leafL:find('shape(L, mix'),leafR:find('shape(R, mix'),vein:find('vein(a, r0'),ring:find('p.circle(rr)'),circ:find('circ(c, rad'),sphere:find('sphere(c, 17'),inner:find("fine_leaf(a, 100"),done:find('t.done()')};
+
+/* ---------------- palettes ---------------- */
+const PALS={
+  leaf:{dark:'#0b3a12',bright:'#92f066',idark:'#0e4a16',ibright:'#6edc4c',orb:['#0a5a1a','#9af97a'],sw:'#3ddc5a'},
+  gold:{dark:'#3a2604',bright:'#ffd76a',idark:'#4a3008',ibright:'#f2b33d',orb:['#5a3a06','#ffe39a'],sw:'#f2b33d'},
+  rose:{dark:'#3e0a1e',bright:'#ff8fb5',idark:'#4f0e28',ibright:'#ff5d93',orb:['#5c0b2a','#ffc0d6'],sw:'#ff5d93'},
+  ice:{dark:'#062a3e',bright:'#8fe3ff',idark:'#08344c',ibright:'#4cc7ff',orb:['#06405c','#c4f1ff'],sw:'#4cc7ff'}
+};
+let pal='leaf';
+const palBox=$('#pal');
+Object.keys(PALS).forEach(k=>{const b=document.createElement('button');b.className='chip'+(k===pal?' on':'');b.style.background=PALS[k].sw;b.title=k;b.onclick=()=>{pal=k;[...palBox.children].forEach(c=>c.classList.toggle('on',c===b));build();};palBox.appendChild(b)});
+
+/* ---------------- helpers ---------------- */
+const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const mix=(a,b,f)=>{const A=hx(a),B=hx(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*f).toString(16).padStart(2,'0')).join('')};
+const rad=a=>a*Math.PI/180;
+const Pt=(r,a)=>[500+r*Math.cos(rad(a)),500+r*Math.sin(rad(a))];
+let seed=5;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function poly(pts,fill,line,w){X.beginPath();X.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)X.lineTo(pts[i][0],pts[i][1]);X.closePath();if(fill){X.fillStyle=fill;X.fill()}if(line){X.strokeStyle=line;X.lineWidth=w||1;X.stroke()}}
+const prof=(k,w)=>w*Math.pow(Math.max(0,Math.sin(Math.PI*Math.pow(k,.7))),.9);
+function leafPts(a,r0,r1,w,n=22){const u=[Math.cos(rad(a)),Math.sin(rad(a))],v=[-u[1],u[0]],L=[],R=[];for(let i=0;i<=n;i++){const k=i/n,al=r0+(r1-r0)*k,hw=prof(k,w);L.push([500+u[0]*al+v[0]*hw,500+u[1]*al+v[1]*hw]);R.push([500+u[0]*al-v[0]*hw,500+u[1]*al-v[1]*hw])}return{L,R,u,v}}
+
+/* ---------------- op list (one op = one turtle step) ---------------- */
+let ops=[],pc=0,acc=0,phase='draw',holdT=0;
+function op(ln,fn,at){ops.push({ln,fn,at})}
+function build(){
+  ops=[];pc=0;acc=0;phase='draw';holdT=0;seed=5+Math.floor(Math.random()*999);
+  X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='#000';X.fillRect(0,0,S,S);
+  const p=PALS[pal];
+  // 1. spikes
+  for(let k=0;k<24;k++){const a=k*15,r1=470-(k%2)*60;
+    for(let j=0;j<8;j++){const f=j/8;op(LN.spike,()=>poly([Pt(285,a),Pt(285+j*5,a-12*(1-f)),Pt(r1-j*9,a),Pt(285+j*5,a+12*(1-f))],j===0?'#000':null,mix('#2c2c2c','#9a9a9a',f),1.1),Pt(r1-j*9,a))}}
+  // 2. big hatched leaves
+  for(let k=0;k<12;k++)fineLeaf(k*30+15,225,450,78,p.dark,p.bright,44,LN.vein);
+  // 3. rings + orbs
+  for(let rr=190;rr<300;rr+=22)op(LN.ring,()=>{X.beginPath();X.arc(500,500,rr,0,7);X.strokeStyle='#5d5d5d';X.lineWidth=1.2;X.stroke()},Pt(rr,90));
+  for(let k=0;k<12;k++){const a=15+30*k,c=Pt(250,a);
+    for(let r=48;r>8;r-=6)op(LN.circ,()=>{X.beginPath();X.arc(c[0],c[1],r,0,7);X.fillStyle='#121212';X.fill();X.strokeStyle=mix('#5a5a5a','#1c1c1c',1-r/48);X.lineWidth=1.3;X.stroke()},c);
+    op(LN.sphere,()=>sphere(c,17,p.orb[0],p.orb[1]),c)}
+  // inner dark disc to seat the wreath
+  op(LN.ring,()=>{X.beginPath();X.arc(500,500,190,0,7);X.fillStyle='#000';X.fill();X.strokeStyle='#707070';X.lineWidth=1.4;X.stroke()},Pt(190,90));
+  // 4. inner wreath
+  for(let k=0;k<20;k++){const a=k*18+(rnd()*6-3);fineLeaf(a,100,182,25,p.idark,p.ibright,10,LN.inner)}
+  op(LN.done,()=>{},null);
+}
+function fineLeaf(a,r0,r1,w,dark,bright,n,ln){
+  const {L,R,u,v}=leafPts(a,r0,r1,w);
+  op(LN.leafL,()=>poly([...L,Pt(r1,a)],mix(dark,'#000000',.15)),L[11]);
+  op(LN.leafR,()=>poly([...R,Pt(r1,a)],mix(dark,bright,.12)),R[11]);
+  for(let i=0;i<n;i++){
+    const k=.03+.9*i/n,al=r0+(r1-r0)*k,hw=prof(Math.min(1,k+.06),w)*.97,side=i%2?1:-1;
+    const lean=(r1-r0)*.09;
+    const base=[500+u[0]*al,500+u[1]*al];
+    const tip=[500+u[0]*(al+lean)+v[0]*hw*side,500+u[1]*(al+lean)+v[1]*hw*side];
+    const col=side>0?mix(dark,bright,.45+.5*k):bright;
+    op(ln,()=>{ // a fan of fine strands = one vein
+      X.lineWidth=n>20?1:.9;X.lineCap='round';
+      for(let s=0;s<(n>20?7:4);s++){const o=(s-3)*1.35*(n>20?1:.8);
+        X.strokeStyle=s%2?col:mix(col,'#000000',.35);X.globalAlpha=.85;
+        X.beginPath();X.moveTo(base[0]+u[0]*o,base[1]+u[1]*o);X.quadraticCurveTo((base[0]+tip[0])/2+u[0]*(o+lean*.25),(base[1]+tip[1])/2+u[1]*(o+lean*.25),tip[0]+u[0]*o*.6,tip[1]+u[1]*o*.6);X.stroke()}
+      X.globalAlpha=1;
+    },tip);
+  }
+  op(ln,()=>{X.strokeStyle=mix(dark,'#000000',.5);X.lineWidth=1.6;X.beginPath();X.moveTo(500+u[0]*r0,500+u[1]*r0);X.lineTo(500+u[0]*r1,500+u[1]*r1);X.stroke()},Pt(r1,a));
+}
+function sphere(c,r,d,b){
+  const g=X.createRadialGradient(c[0]-r*.35,c[1]-r*.4,r*.1,c[0],c[1],r);
+  g.addColorStop(0,b);g.addColorStop(.45,mix(d,b,.5));g.addColorStop(1,d);
+  X.beginPath();X.arc(c[0],c[1],r,0,7);X.fillStyle=g;X.fill();
+  X.beginPath();X.ellipse(c[0]-r*.35,c[1]-r*.45,r*.32,r*.2,-.6,0,7);X.fillStyle='rgba(255,255,255,.55)';X.fill();
+}
+
+/* ---------------- loop ---------------- */
+let speed=1,paused=false,last=performance.now(),curLine=-1;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setLine(i){if(i===curLine||i<0)return;if(curLine>=0)lineEls[curLine].classList.remove('cur');curLine=i;const el=lineEls[i];el.classList.add('cur');const top=el.offsetTop-pre.clientHeight*.42;pre.scrollTop+=(top-pre.scrollTop)*.35}
+function tick(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  if(!paused){
+    if(phase==='draw'){
+      acc+=dt*95*speed*(reduce?20:1);
+      X.setTransform(DPR,0,0,DPR,0,0);
+      let lastAt=null;
+      while(acc>=1&&pc<ops.length){const o=ops[pc++];o.fn();acc-=1;if(o.at)lastAt=o.at;setLine(o.ln)}
+      if(pc<ops.length){const o=ops[pc];setLine(o.ln);if(o.at)lastAt=o.at}
+      drawCursor(lastAt);
+      $('#prog').textContent=Math.round(pc/ops.length*100)+'%';
+      if(pc>=ops.length){phase='hold';holdT=0;$('#run').textContent='● done';drawCursor(null)}
+    }else if(phase==='hold'){
+      holdT+=dt;if(holdT>5){phase='fade';holdT=0}
+    }else if(phase==='fade'){
+      holdT+=dt;X.setTransform(DPR,0,0,DPR,0,0);X.fillStyle='rgba(0,0,0,.08)';X.fillRect(0,0,S,S);
+      if(holdT>1.4){$('#run').textContent='● running';build()}
+    }
+  }
+  requestAnimationFrame(tick);
+}
+function drawCursor(at){C.setTransform(DPR,0,0,DPR,0,0);C.clearRect(0,0,S,S);if(!at)return;
+  C.save();C.translate(at[0],at[1]);C.rotate(Math.atan2(at[1]-500,at[0]-500));
+  C.beginPath();C.moveTo(9,0);C.lineTo(-6,-6);C.lineTo(-3,0);C.lineTo(-6,6);C.closePath();C.fillStyle=PALS[pal].sw;C.shadowColor=PALS[pal].sw;C.shadowBlur=12;C.fill();C.restore()}
+$('#replay').onclick=()=>{$('#run').textContent='● running';build()};
+$('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Play':'❚❚ Pause';$('#run').textContent=paused?'❚❚ paused':(phase==='draw'?'● running':'● done')};
+$('#spd').onclick=e=>{speed=speed===1?2:speed===2?4:1;e.target.textContent=speed+'×';e.target.classList.toggle('on',speed>1)};
+size();build();requestAnimationFrame(tick);
+window.__mandala={get pc(){return pc},get n(){return ops.length},finish(){while(pc<ops.length){X.setTransform(DPR,0,0,DPR,0,0);ops[pc++].fn()}}};
+})();
+</script>
+<script src="../_shared/dk.js" defer></script>
+</body>
+</html>

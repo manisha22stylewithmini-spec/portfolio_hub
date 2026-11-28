@@ -1,6 +1,6 @@
-# Landing Page Studies — 29 designs, 29 styles
+# Landing Page Studies — 31 designs, 31 styles
 
-A portfolio of 29 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
+A portfolio of 31 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
 
 Everything is **plain HTML, CSS and JavaScript**. There is no build step, no framework and no `node_modules`.
 
@@ -37,6 +37,8 @@ Everything is **plain HTML, CSS and JavaScript**. There is no build step, no fra
 | 27 | `27-toastie` | Toastie | A playable grilled-cheese diner game built from real food photos: spread, stack, grill, peek, serve and earn stars |
 | 28 | `28-lucky-clover` | Lucky | A four-leaf clover made of "good luck" in 77 languages, spinning in 3D beside its own typing Python source (a study after a reel by @jin_22ee) |
 | 29 | `29-christmas-gingerbread` | Merry Toastie | A Christmas gingerbread-toast decorating game on the Toastie engine (a study after a reel by @mikeesbored) |
+| 30 | `30-mirror` | Mirror | Paint on a face map and see it on your live webcam face via MediaPipe face tracking (a study after a reel by @gnani.dev) |
+| 31 | `31-leaf-mandala` | Leaf Mandala | A turtle-style generative leaf mandala drawn alongside its Python source (a study after a reel by @progzeina) |
 
 ## Project structure
 
