@@ -1,7 +1,7 @@
 /* Designer's Kitchen — shared signature for every design in the collection.
    Adds Manisha's logo and a first-person "My take" note. Edit NOTES below to change the copy. */
 (function(){
-  if(window.top!==window.self||window.__dk)return;window.__dk=1;
+  if(window.top!==window.self||window.__dk||/[?&]thumb/.test(location.search))return;window.__dk=1;
   var NOTES={
    '01':['Salmon Sunrise','Food interfaces usually shout. I wanted this one to feel hand-torn and quiet, like a menu someone sketched just for you. My take: texture beats stock photography every time.'],
    '02':['Brewtal Coffee','I think brutalism is just honesty with a bigger border. Thick outlines and hard shadows make hierarchy impossible to miss, and that is exactly what I enjoy about it.'],
@@ -11,17 +11,13 @@
    '06':['Maison Véra','To me luxury is restraint: big serif type, lots of air, one strong image. I like layouts that read like magazine spreads.'],
    '07':['Juno Studio','Bento grids are my favourite way to say a lot without overwhelming anyone. Every card is a small moment of delight, and dark mode is never an afterthought.'],
    '08':['Raster Studio','One typeface, twelve columns, one red. When the grid is strict the type does all the talking, and I find that calming to design.'],
-   '09':['Chroma*OS','Y2K is optimism with reflective surfaces. I wanted chrome that feels liquid and a UI you can drag around like a desktop toy.'],
    '10':['Aurelia Genève','Slow is a luxury too. I tied the watch to the real time and kept the scroll cinematic, because patience is part of the brand.'],
-   '11':['Volt//Runner','Neon only works when darkness earns it. Rain, bloom and glitch type are my way of making a screen feel like a place at 2 a.m.'],
    '12':['Puffle','For kids, soft shapes and big targets matter more than cleverness. A puffy mascot and a counting game make learning feel like play.'],
-   '13':['Odyssey','Scale is hard to feel on a flat page, so I let scroll move a camera from Earth to Saturn. For me the journey is the content.'],
    '14':['Rad Fest ’26','Memphis taught me that chaos can be designed. I made the shapes throwable because a playful layout should push back when you touch it.'],
    '15':['Shizuku 雫','Ma, the space between things, is the lesson I keep returning to. Ink, paper and one slow cursor trail: less on screen, more felt.'],
    '16':['The Emerald Room','Gold on emerald is geometry showing off. I love Deco because every line is deliberate and symmetry feels like confidence.'],
    '17':['Fern & Field','Nature is not a grid, so the layout should not be either. Swaying grass and morphing blobs let the page breathe.'],
    '18':['Sunset Drive','Sunset, grid, chorus pad. I synthesised the music in the browser because a synthwave page without sound feels half finished.'],
-   '19':['Kova','Money apps should feel calm and trustworthy, not clinical. An aurora glow and a card you can spin make a serious product feel human.'],
    '20':['Atelier Noma','Blueprints show the thinking before the building. Scrolling from wireframe to sunlit render is how I describe my own design process.'],
    '21':['Tidebowl','Ordering should feel like making something. Drag, drizzle and watch the receipt add up. I think interfaces work best when they let you play first.'],
    '22':['Zest','I learn through design thinking: empathise, define, ideate, prototype, test. This site is me explaining that with a sticker lemon that grows as you scroll.'],
@@ -36,7 +32,7 @@
    '31':['Leaf Mandala','I love work that shows its own making. Each leaf is hatched stroke by stroke while the code that draws it scrolls by, so the process becomes the piece. A study after a turtle mandala by @progzeina.'],
    '32':['Christmas Tree','I wanted a Christmas card that is made of nothing but type. Every needle, light and ribbon here is a character, so the tree feels hand-set and a little nerdy. Spin it, switch the lights, let it snow.']
   };
-  var FOLDERS=['01-salmon-sushi','02-brutalist-coffee','03-glass-saas','04-retro-arcade','05-3d-product','06-editorial-luxury','07-playful-bento','08-swiss-typographic','09-y2k-chrome','10-luxury-watch','11-cyberpunk-neon','12-clay-kids','13-cosmic-journey','14-memphis-pop','15-japanese-ink','16-art-deco','17-organic-nature','18-synthwave','19-fintech-aurora','20-architecture-blueprint','21-poke-bowl-builder','22-lemon-learning','23-kibori','24-kage','25-dark-souls-card','26-delhi-dusk','27-toastie','28-lucky-clover','29-christmas-gingerbread','30-mirror','31-leaf-mandala','32-ascii-tree'];
+  var FOLDERS=['01-salmon-sushi','02-brutalist-coffee','03-glass-saas','04-retro-arcade','05-3d-product','06-editorial-luxury','07-playful-bento','08-swiss-typographic','10-luxury-watch','12-clay-kids','14-memphis-pop','15-japanese-ink','16-art-deco','17-organic-nature','18-synthwave','20-architecture-blueprint','21-poke-bowl-builder','22-lemon-learning','23-kibori','24-kage','25-dark-souls-card','26-delhi-dusk','27-toastie','28-lucky-clover','29-christmas-gingerbread','30-mirror','31-leaf-mandala','32-ascii-tree'];
   var m=location.pathname.match(/designs\/(\d\d)-[^\/]+/),num=m?m[1]:'',idx=num?parseInt(num,10)-1:-1;
   var n=NOTES[num]||['This design','One of my landing-page studies, designed and built by me.'];
   var here=document.currentScript?new URL('.',document.currentScript.src).href:'../_shared/';

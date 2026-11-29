@@ -265,7 +265,7 @@ function drawCursor(at){C.setTransform(DPR,0,0,DPR,0,0);C.clearRect(0,0,S,S);if(
 $('#replay').onclick=()=>{$('#run').textContent='● running';build()};
 $('#pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Play':'❚❚ Pause';$('#run').textContent=paused?'❚❚ paused':(phase==='draw'?'● running':'● done')};
 $('#spd').onclick=e=>{speed=speed===1?2:speed===2?4:1;e.target.textContent=speed+'×';e.target.classList.toggle('on',speed>1)};
-size();build();requestAnimationFrame(tick);
+size();build();if(/[?&]done/.test(location.search)){X.setTransform(DPR,0,0,DPR,0,0);while(pc<ops.length)ops[pc++].fn()}requestAnimationFrame(tick);
 window.__mandala={get pc(){return pc},get n(){return ops.length},finish(){while(pc<ops.length){X.setTransform(DPR,0,0,DPR,0,0);ops[pc++].fn()}}};
 })();
 </script>

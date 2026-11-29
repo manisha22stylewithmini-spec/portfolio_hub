@@ -1,6 +1,6 @@
-# Landing Page Studies — 32 designs, 32 styles
+# Landing Page Studies — 28 designs, 28 styles
 
-A portfolio of 32 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
+A portfolio of 28 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
 
 Everything is **plain HTML, CSS and JavaScript**. There is no build step, no framework and no `node_modules`.
 
@@ -16,17 +16,13 @@ Everything is **plain HTML, CSS and JavaScript**. There is no build step, no fra
 | 06 | `06-editorial-luxury` | Maison Véra | Editorial luxury |
 | 07 | `07-playful-bento` | Juno Studio | Playful bento |
 | 08 | `08-swiss-typographic` | Raster Studio | Swiss typographic |
-| 09 | `09-y2k-chrome` | Chroma*OS | Y2K chrome (WebGL) |
 | 10 | `10-luxury-watch` | Aurelia Genève | Dark luxury, 3D watch (WebGL) |
-| 11 | `11-cyberpunk-neon` | Volt//Runner | Cyberpunk neon (WebGL) |
 | 12 | `12-clay-kids` | Puffle | Claymorphism kids app (WebGL) |
-| 13 | `13-cosmic-journey` | Odyssey | Space journey (WebGL shaders) |
 | 14 | `14-memphis-pop` | Rad Fest '26 | Memphis 80s pop (physics) |
 | 15 | `15-japanese-ink` | Shizuku 雫 | Japanese ink minimal |
 | 16 | `16-art-deco` | The Emerald Room | Art Deco / Gatsby |
 | 17 | `17-organic-nature` | Fern & Field | Organic nature (generative) |
 | 18 | `18-synthwave` | Sunset Drive | Synthwave with a live synth (WebAudio) |
-| 19 | `19-fintech-aurora` | Kova | Premium fintech, 3D card (WebGL) |
 | 20 | `20-architecture-blueprint` | Atelier Noma | Architecture, scroll-built 3D (WebGL) |
 | 21 | `21-poke-bowl-builder` | Tidebowl | Build-your-own order app: drag toppings onto the bowl, live receipt, checkout |
 | 22 | `22-lemon-learning` | Zest | Personal site: a photo-real sticker lemon that turns and travels as you scroll; footer lists all projects |
