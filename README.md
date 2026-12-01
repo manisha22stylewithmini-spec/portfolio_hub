@@ -29,7 +29,7 @@ Everything is **plain HTML, CSS and JavaScript**. There is no build step, no fra
 | 23 | `23-kibori` | Kibori 木彫 | Kyoto woodshop landing page with eight interactive 3D crafts, fire transitions and a commission finale (source from ThreeUI) |
 | 24 | `24-kage` | Kage 影 | Japanese temple scroll world: local Three.js scene, layered foreground, moonlit scenes (source from ThreeUI) |
 | 25 | `25-dark-souls-card` | The Ashen One | Holographic 3D collector card beside a candlelit shrine, custom GLSL (source from ThreeUI) |
-| 26 | `26-delhi-dusk` | Dilli दिल्ली | Scroll journey across Delhi at dusk: seven landmarks drawn as layered SVG parallax, no photos |
+| 26 | `26-delhi-dusk` | Dilli दिल्ली | Real-time 3D scroll walk across nine Delhi monuments from golden hour into night, modelled in Three.js with no photos or 3D files |
 | 27 | `27-toastie` | Toastie | A playable grilled-cheese diner game built from real food photos: spread, stack, grill, peek, serve and earn stars |
 | 28 | `28-lucky-clover` | Lucky | A four-leaf clover made of "good luck" in 77 languages, spinning in 3D beside its own typing Python source (a study after a reel by @jin_22ee) |
 | 29 | `29-christmas-gingerbread` | Merry Toastie | A Christmas gingerbread-toast decorating game on the Toastie engine (a study after a reel by @mikeesbored) |

@@ -24,7 +24,7 @@
    '23':['Kibori 木彫','Craft is slow, and a site about craft should be too. Eight turnable pieces let you hold the work in your hands before you commission it.'],
    '24':['Kage 影','Quiet is hard to design. A moonlit approach, layered depth and one vermilion accent: I wanted the site to feel like walking towards something.'],
    '25':['The Ashen One','A collector card is a tiny stage. Tilt, rotate, flip: I wanted a hover to feel like you are holding something rare.'],
-   '26':['Dilli दिल्ली','Delhi at dusk is a palette I never tire of: stone, marigold and a violet sky. I drew every landmark in code instead of using photos, so it feels like my sketchbook.'],
+   '26':['Dilli दिल्ली','Delhi at dusk is a palette I never tire of: red sandstone, white marble and a violet sky. I modelled all nine monuments in code from my own photo references, and let the scroll carry the light from golden hour into night.'],
    '27':['Toastie','A game is the honest test of UX: if an interaction is not clear in five seconds, players leave. I built Toastie to practise feedback, sound and motion, and every drag, scrub and sizzle is a design decision.'],
    '28':['Lucky','I love code as a medium. This clover is only text: rows of “good luck” in 77 languages, turned in 3D by a little maths. I keep the source on screen because showing how something is made is part of the design for me. A study after a reel by @jin_22ee, rebuilt from scratch.'],
    '29':['Merry Toastie','Seasonal design should feel like a gift, not a banner. I took the Toastie engine and dressed it for Christmas: gingerbread toast, cookie butter, candy you can place and move. The fun is in the small tactile moments. A study after a gingerbread-toast reel by @mikeesbored.'],
