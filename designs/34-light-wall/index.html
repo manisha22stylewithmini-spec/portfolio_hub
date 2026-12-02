@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Light Wall — draw on your wall with light</title>
+<meta name="description" content="Put this page on a projector and the wall becomes a giant drawing board: point one finger at your webcam and draw glowing neon lines in the air. Hand tracking runs in your browser.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Cpath d='M8 20c4-10 8 4 16-8' stroke='%23ff4fa3' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ui:rgba(20,18,26,.72);--line:rgba(255,255,255,.12);--ink:#f4f1ff;--mu:rgba(244,241,255,.6);--pink:#ff4fa3}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+body.proj #cv{cursor:none}
+body.proj [data-dk-host]{display:none}
+
+/* camera preview */
+.pip{position:fixed;z-index:4;left:16px;bottom:16px;width:168px;aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#111;transition:opacity .3s}
+.pip video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block;opacity:.85}
+.pip canvas{position:absolute;inset:0;width:100%;height:100%}
+.pip b{position:absolute;left:8px;top:6px;font-size:10.5px;font-weight:500;letter-spacing:.06em;color:#fff;text-shadow:0 1px 3px #000}
+.pip.off,body.proj .pip{opacity:0;pointer-events:none}
+
+/* toolbar */
+.bar{position:fixed;z-index:5;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:8px;border-radius:20px;background:var(--ui);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:opacity .35s,transform .35s;max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+body.proj.idle .bar,body.proj.idle .tips{opacity:0;transform:translate(-50%,12px);pointer-events:none}
+.sep{width:1px;height:26px;background:var(--line);margin:0 4px;flex:none}
+.sw{all:unset;cursor:pointer;width:24px;height:24px;border-radius:50%;flex:none;position:relative;transition:transform .15s}
+.sw::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid transparent;transition:border-color .2s}
+.sw[aria-pressed=true]::after{border-color:#fff}
+.sw:hover{transform:scale(1.12)}
+.sw:focus-visible::after{border-color:#fff;outline:2px dashed #fff}
+.ib{all:unset;cursor:pointer;height:34px;min-width:34px;padding:0 9px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--mu);flex:none;transition:background .2s,color .2s}
+.ib:hover{background:rgba(255,255,255,.08);color:#fff}
+.ib[aria-pressed=true]{background:rgba(255,255,255,.14);color:#fff}
+.ib:focus-visible{outline:2px solid #fff}
+.ib svg{width:17px;height:17px}
+.size{display:flex;align-items:center;gap:7px;flex:none;color:var(--mu);font-size:12px}
+.size input{width:84px;accent-color:var(--pink)}
+.tips{position:fixed;z-index:5;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 60px);transform:translateX(-50%);display:flex;gap:16px;padding:7px 16px;border-radius:99px;background:var(--ui);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:12.5px;color:var(--mu);white-space:nowrap;transition:opacity .35s,transform .35s}
+.tips b{color:#fff;font-weight:500}
+.tips.off{opacity:0;pointer-events:none}
+.toast{position:fixed;z-index:6;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 16px;border-radius:99px;background:var(--ui);border:1px solid var(--line);font-size:13px;transition:opacity .4s;pointer-events:none}
+.toast.off{opacity:0}
+
+/* start screen */
+.gate{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 40%,#1a0f22,#000 70%);transition:opacity .7s}
+.gate.off{opacity:0;pointer-events:none}
+.card{max-width:470px;text-align:center}
+.card h1{font:700 clamp(64px,11vw,112px)/1 'Caveat',cursive;color:#ffe6f4;text-shadow:0 0 6px #ff4fa3,0 0 18px #ff4fa3,0 0 42px #ff1f8a,0 0 80px rgba(255,31,138,.6);margin-bottom:12px;letter-spacing:.01em}
+.card h1 span{color:#e6fbff;text-shadow:0 0 6px #3ad7ff,0 0 18px #3ad7ff,0 0 42px #1a9dff,0 0 80px rgba(26,157,255,.6)}
+.card p{font-size:15.5px;line-height:1.65;color:var(--mu);margin:0 auto 26px;max-width:40ch}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row button{all:unset;cursor:pointer;padding:12px 22px;border-radius:99px;font-weight:500;font-size:14.5px;border:1px solid rgba(255,255,255,.22);color:#fff;transition:transform .15s,background .2s,box-shadow .2s}
+.row button.p{background:#ff4fa3;border-color:#ff4fa3;color:#1a0010;box-shadow:0 0 24px rgba(255,79,163,.55)}
+.row button:not(.p):hover{background:rgba(255,255,255,.08)}
+.row button:active{transform:scale(.96)}
+.row button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.how{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:26px;font-size:13px;color:var(--mu)}
+.how b{color:#fff;font-weight:500}
+.note{margin-top:16px;font-size:12px;color:rgba(244,241,255,.42)}
+#err{margin-top:12px;font-size:13px;color:#ff8a8a;min-height:1em}
+@media (max-width:640px){.pip{width:112px}.tips{display:none}.size input{width:64px}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Drawing wall"></canvas>
+
+<div class="pip off" id="pip"><video id="vid" playsinline muted></video><canvas id="pc"></canvas><b id="pst">Camera</b></div>
+<div class="toast off" id="toast"></div>
+<div class="tips off" id="tips"><span>☝️ <b>Point</b> to draw</span><span>✌️ <b>Two fingers</b> to move</span><span>🖐 <b>Open hand</b> to rest</span><span>✊ <b>Hold a fist</b> to undo</span></div>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Drawing tools">
+  <div id="swatches" style="display:flex;gap:9px;padding:0 6px;flex:none"></div>
+  <span class="sep"></span>
+  <button class="ib" data-brush="neon" aria-pressed="true">Neon</button>
+  <button class="ib" data-brush="chalk" aria-pressed="false">Chalk</button>
+  <button class="ib" data-brush="spark" aria-pressed="false">Sparkle</button>
+  <span class="sep"></span>
+  <label class="size">Size <input type="range" id="size" min="2" max="26" value="7" aria-label="Brush size"></label>
+  <span class="sep"></span>
+  <button class="ib" id="undo" aria-label="Undo (Z)" title="Undo (Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button class="ib" id="clear" aria-label="Clear the wall (C)" title="Clear (C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+  <button class="ib" id="save" aria-label="Save as image" title="Save PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  <button class="ib" id="cam" aria-label="Show camera preview" aria-pressed="false" title="Camera preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
+  <button class="ib" id="proj" aria-label="Projector mode (F)" title="Projector mode (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Project</span></button>
+</div>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <h1>Light <span>Wall</span></h1>
+    <p>Turn any wall into a giant drawing board. Put this page on a projector, point one finger at your webcam and draw with light in the air.</p>
+    <div class="row"><button class="p" id="goCam">Start camera</button><button id="goPen">Draw with mouse or touch</button></div>
+    <div id="err" role="status"></div>
+    <div class="how"><span>☝️ <b>Point</b> to draw</span><span>✌️ <b>Two fingers</b> to move</span><span>✊ <b>Fist</b> to undo</span></div>
+    <div class="note">Hand tracking runs in your browser. Your camera never leaves this page.</div>
+  </div>
+</div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const cv=$('cv'),X=cv.getContext('2d'),vid=$('vid'),pc=$('pc'),PX=pc.getContext('2d');
+const COLORS=['#ff4fa3','#ffb3d9','#3ad7ff','#4d7dff','#b98bff','#ffffff','#c8ff5a','#ffd23f'];
+let W=0,H=0,DPR=1,mode='idle',hl=null,lastVT=-1;
+let color=COLORS[0],brush='neon',size=7;
+const strokes=[],live=new Map(),cursors=new Map();
+const L=document.createElement('canvas'),LX=L.getContext('2d');
+
+/* ---------- brushes ---------- */
+function rng(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+const hexRGB=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const core=h=>{const[r,g,b]=hexRGB(h);return`rgb(${r+(255-r)*.65|0},${g+(255-g)*.65|0},${b+(255-b)*.65|0})`};
+function trace(g,P){g.beginPath();g.moveTo(P[0][0],P[0][1]);if(P.length<3){for(const p of P)g.lineTo(p[0],p[1]);if(P.length===1)g.lineTo(P[0][0]+.01,P[0][1]);return}
+ for(let i=1;i<P.length-1;i++){const mx=(P[i][0]+P[i+1][0])/2,my=(P[i][1]+P[i+1][1])/2;g.quadraticCurveTo(P[i][0],P[i][1],mx,my)}const q=P[P.length-1];g.lineTo(q[0],q[1])}
+function px(s){return s.pts.map(p=>[p[0]*W,p[1]*H])}
+function drawStroke(g,s){
+ if(s.brush==='text'){const fs=s.size*Math.min(W,H);g.save();g.globalCompositeOperation='lighter';g.font=`500 ${fs}px Caveat, cursive`;g.textBaseline='middle';g.lineJoin='round';
+  g.strokeStyle=s.color;g.shadowColor=s.color;g.globalAlpha=.35;g.lineWidth=fs*.09;g.shadowBlur=fs*.18;g.strokeText(s.txt,s.pts[0][0]*W,s.pts[0][1]*H);
+  g.globalAlpha=.95;g.lineWidth=fs*.035;g.shadowBlur=fs*.06;g.strokeText(s.txt,s.pts[0][0]*W,s.pts[0][1]*H);
+  g.shadowBlur=0;g.strokeStyle=core(s.color);g.lineWidth=fs*.012;g.strokeText(s.txt,s.pts[0][0]*W,s.pts[0][1]*H);g.restore();return}
+ if(!s.pts.length)return;const P=px(s),k=Math.min(W,H)/1000,w=s.size*k*1.6;
+ g.save();g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
+ if(s.brush==='chalk'){const R=rng(s.seed);g.fillStyle=s.color;g.shadowColor=s.color;g.shadowBlur=w*1.2;
+  for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/(w*.3)));
+   for(let j=0;j<n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;
+    for(let m=0;m<4;m++){g.globalAlpha=.25+R()*.55;const r=w*(.12+R()*.3);g.fillRect(x+(R()-.5)*w*1.3,y+(R()-.5)*w*1.3,r,r)}}}
+  g.restore();return}
+ trace(g,P);
+ g.strokeStyle=s.color;g.shadowColor=s.color;
+ g.globalAlpha=.32;g.lineWidth=w*3.4;g.shadowBlur=w*5;g.stroke();
+ g.globalAlpha=.95;g.lineWidth=w;g.shadowBlur=w*1.6;g.stroke();
+ g.shadowBlur=0;g.globalAlpha=.9;g.strokeStyle=core(s.color);g.lineWidth=Math.max(1,w*.38);g.stroke();
+ if(s.brush==='spark'){const R=rng(s.seed);let acc=0;
+  for(let i=1;i<P.length;i++){acc+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc>w*5){acc=0;star(g,P[i][0]+(R()-.5)*w*4,P[i][1]+(R()-.5)*w*4,w*(1+R()*1.4),R()<.5?'#ffffff':s.color)}}}
+ g.restore()}
+function star(g,x,y,r,c){g.save();g.translate(x,y);g.fillStyle=c;g.shadowColor=c;g.shadowBlur=r*3;g.globalAlpha=1;g.beginPath();
+ for(let i=0;i<8;i++){const t=i*Math.PI/4,q=i%2?r*.28:r;g.lineTo(Math.cos(t)*q,Math.sin(t)*q)}g.closePath();g.fill();g.restore()}
+function rebuild(){LX.setTransform(DPR,0,0,DPR,0,0);LX.clearRect(0,0,W,H);for(const s of strokes)drawStroke(LX,s)}
+
+/* ---------- strokes ---------- */
+function begin(id,x,y){const s={brush,color,size,seed:(Math.random()*1e9|0)+1,pts:[[x/W,y/H]]};live.set(id,s);return s}
+function extend(id,x,y){const s=live.get(id);if(!s)return;const l=s.pts[s.pts.length-1];if(Math.hypot(x/W-l[0],(y/H-l[1])*H/W)*W<1.5)return;s.pts.push([x/W,y/H])}
+function end(id){const s=live.get(id);if(!s)return;live.delete(id);if(s.pts.length>1||s.brush!=='chalk'){strokes.push(s);drawStroke(LX,s)}}
+function undo(){if(!strokes.length)return;strokes.pop();rebuild();toast('Undone')}
+function clearAll(){strokes.length=0;live.clear();rebuild();toast('Wall cleared')}
+
+/* ---------- canvas ---------- */
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;for(const c of[cv,L]){c.width=W*DPR;c.height=H*DPR}X.setTransform(DPR,0,0,DPR,0,0);rebuild()}
+addEventListener('resize',resize);resize();
+
+/* ---------- mouse, pen, touch ---------- */
+cv.addEventListener('pointerdown',e=>{if(mode==='idle')return;cv.setPointerCapture(e.pointerId);begin('p'+e.pointerId,e.clientX,e.clientY)});
+cv.addEventListener('pointermove',e=>{for(const c of e.getCoalescedEvents?e.getCoalescedEvents():[e])extend('p'+e.pointerId,c.clientX,c.clientY);wake()});
+const up=e=>end('p'+e.pointerId);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+/* ---------- hand tracking ---------- */
+const ZONE={x0:.12,x1:.88,y0:.08,y1:.78};
+function fingersOf(lm){const d=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
+ return{thumb:d(4,17)>d(3,17)*1.04&&d(4,0)>d(2,0)*1.2,index:d(8,0)>d(6,0)*1.12,middle:d(12,0)>d(10,0)*1.12,ring:d(16,0)>d(14,0)*1.12,pinky:d(20,0)>d(18,0)*1.12}}
+function gestureOf(f){const n=[f.index,f.middle,f.ring,f.pinky].filter(Boolean).length;
+ if(f.index&&!f.middle&&!f.ring&&!f.pinky)return'draw';if(f.index&&f.middle&&!f.ring&&!f.pinky)return'move';if(n>=3)return'open';if(n===0)return'fist';return'move'}
+function track(now){
+ if(mode!=='cam'||!hl||vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
+ let res;try{res=hl.detectForVideo(vid,now)}catch(e){return}
+ const seen=new Set();PX.clearRect(0,0,pc.width,pc.height);
+ (res.landmarks||[]).forEach((lm,h)=>{const id='h'+h;seen.add(id);
+  const g=gestureOf(fingersOf(lm)),tip=lm[8],u=(1-tip.x-ZONE.x0)/(ZONE.x1-ZONE.x0),v=(tip.y-ZONE.y0)/(ZONE.y1-ZONE.y0);
+  const tx=Math.max(0,Math.min(1,u))*W,ty=Math.max(0,Math.min(1,v))*H;
+  let c=cursors.get(id);if(!c){c={x:tx,y:ty,g,n:0,pen:false,fist:0};cursors.set(id,c)}
+  const sp=Math.hypot(tx-c.x,ty-c.y),a=Math.min(.85,.28+sp/220);c.x+=(tx-c.x)*a;c.y+=(ty-c.y)*a;
+  if(g===c.g)c.n++;else{c.g=g;c.n=0}
+  const want=c.n>=2?g==='draw':c.pen;
+  if(want&&!c.pen){c.pen=true;begin(id,c.x,c.y)}else if(!want&&c.pen){c.pen=false;end(id)}else if(c.pen)extend(id,c.x,c.y);
+  if(c.g==='fist'&&c.n>=2){if(!c.fist)c.fist=now;else if(now-c.fist>1100){undo();c.fist=now+600}}else c.fist=0;
+  // preview overlay
+  PX.fillStyle=g==='draw'?'#ff4fa3':'#ffffff';PX.beginPath();PX.arc((1-tip.x)*pc.width,tip.y*pc.height,5,0,7);PX.fill()});
+ for(const [id,c] of [...cursors])if(!seen.has(id)){if(c.pen)end(id);cursors.delete(id)}
+ $('pst').textContent=cursors.size?[...cursors.values()].map(c=>({draw:'☝️ drawing',move:'✌️ moving',open:'🖐 resting',fist:'✊ undo…'})[c.g]).join('  '):'Show your hand'}
+
+/* ---------- cursor + loop ---------- */
+function drawCursor(c,now){const r=Math.max(9,Math.min(W,H)*.014);X.save();X.globalCompositeOperation='lighter';X.translate(c.x,c.y);
+ const col=c.pen?color:'#ffffff';X.strokeStyle=col;X.shadowColor=col;X.shadowBlur=10;X.lineWidth=2;X.lineCap='round';
+ X.beginPath();X.moveTo(-r,0);X.lineTo(r,0);X.moveTo(0,-r);X.lineTo(0,r);X.stroke();
+ if(c.fist){const p=Math.min(1,(now-c.fist)/1100);X.beginPath();X.arc(0,0,r*1.8,-Math.PI/2,-Math.PI/2+p*Math.PI*2);X.stroke()}
+ X.restore()}
+function frame(now){requestAnimationFrame(frame);track(now);
+ X.globalCompositeOperation='source-over';X.fillStyle='#000';X.fillRect(0,0,W,H);X.drawImage(L,0,0,W,H);
+ for(const s of live.values())drawStroke(X,s);
+ for(const c of cursors.values())drawCursor(c,now)}
+requestAnimationFrame(frame);
+for(const c of[L,cv])c.addEventListener('contextrestored',rebuild);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)rebuild()});window.__lw={strokes,rebuild,L};
+
+/* ---------- toolbar ---------- */
+$('swatches').innerHTML=COLORS.map((c,i)=>`<button class="sw" style="background:${c};box-shadow:0 0 10px ${c}" data-c="${c}" aria-pressed="${!i}" aria-label="Colour ${i+1}"></button>`).join('');
+function setColor(c){color=c;document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c))}
+$('swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b)setColor(b.dataset.c)});
+document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brush=b.dataset.brush;document.querySelectorAll('[data-brush]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('size').oninput=e=>size=+e.target.value;
+$('undo').onclick=undo;$('clear').onclick=clearAll;
+$('save').onclick=()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.drawImage(L,0,0);
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='light-wall.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+$('cam').onclick=()=>{const on=$('pip').classList.toggle('off');$('cam').setAttribute('aria-pressed',!on)};
+function projector(on){document.body.classList.toggle('proj',on);$('proj').setAttribute('aria-pressed',on);
+ if(on){document.documentElement.requestFullscreen?.().catch(()=>{});toast('Projector mode · move the mouse to see the tools')}else if(document.fullscreenElement)document.exitFullscreen?.();wake()}
+$('proj').onclick=()=>projector(!document.body.classList.contains('proj'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('proj'),$('proj').setAttribute('aria-pressed',false)});
+let idleT=0;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.add('idle'),2600)}
+addEventListener('mousemove',wake);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||mode==='idle')return;const k=e.key.toLowerCase();
+ if(k==='z'||(k==='z'&&(e.metaKey||e.ctrlKey)))undo();else if(k==='c')clearAll();else if(k==='f')projector(!document.body.classList.contains('proj'));
+ else if(/^[1-8]$/.test(k))setColor(COLORS[+k-1]);else if(k==='escape')projector(false)});
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('off');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.add('off'),1800)}
+
+/* ---------- start ---------- */
+function start(m){mode=m;$('gate').classList.add('off');if(m==='cam'){$('pip').classList.remove('off');$('cam').setAttribute('aria-pressed',true);$('tips').classList.remove('off');setTimeout(()=>$('tips').classList.add('off'),9000)}wake()}
+$('goPen').onclick=()=>start('pen');
+$('goCam').onclick=async()=>{const b=$('goCam');b.textContent='Starting…';$('err').textContent='';
+ try{const tv=new URLSearchParams(location.search).get('video');
+  if(tv){vid.src=tv;vid.loop=true;await vid.play()}else{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});vid.srcObject=s;await vid.play()}
+  pc.width=320;pc.height=240;b.textContent='Loading hand tracking…';
+  const mp=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minTrackingConfidence:.5});
+  const lim=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),ms))]);
+  try{hl=await lim(mp.HandLandmarker.createFromOptions(fs,o('GPU')),8000)}catch(e){hl=await mp.HandLandmarker.createFromOptions(fs,o('CPU'))}
+  start('cam')}
+ catch(e){b.textContent='Start camera';$('err').textContent=e&&e.name==='NotAllowedError'?'Camera permission was denied. You can still draw with your mouse or finger.':'Could not start the camera. Try mouse or touch instead.'}};
+
+if(/[?&]video=/.test(location.search)&&/[?&]autostart/.test(location.search))$('goCam').click();
+/* ---------- ?demo: a glowing wall for previews ---------- */
+if(/[?&]demo/.test(location.search)){start('pen');
+ const add=(pts,c,b='neon',sz=7)=>{strokes.push({brush:b,color:c,size:sz,seed:strokes.length*977+3,pts:pts.map(([x,y])=>[x,y])})};
+ const heart=(cx,cy,r,c,b)=>{const P=[];for(let i=0;i<=60;i++){const t=i/60*Math.PI*2,x=16*Math.pow(Math.sin(t),3),y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));P.push([cx+x*r/16*H/W,cy+y*r/16])}add(P,c,b)};
+ const flower=(cx,cy,r,c,stem)=>{for(let k=0;k<5;k++){const P=[],a0=k/5*Math.PI*2-Math.PI/2,ex=Math.cos(a0)*r*.74,ey=Math.sin(a0)*r*.74;for(let i=0;i<=28;i++){const t=i/28*Math.PI*2,lx=Math.cos(t)*r*.36,ly=Math.sin(t)*r*.2;P.push([cx+(ex+lx*Math.cos(a0)-ly*Math.sin(a0))*H/W,cy+ey+lx*Math.sin(a0)+ly*Math.cos(a0)])}add(P,c)}
+  const C=[];for(let i=0;i<=20;i++){const t=i/20*Math.PI*2;C.push([cx+Math.cos(t)*r*.16*H/W,cy+Math.sin(t)*r*.16])}add(C,'#ffd23f','neon',5);
+  if(stem){const S=[];for(let i=0;i<=20;i++){const t=i/20;S.push([cx+Math.sin(t*3)*.008,cy+r*1.1+t*r*2.4])}add(S,stem)}};
+ const word=(txt,x,y,fs,c)=>strokes.push({brush:'text',txt,color:c,size:fs,seed:1,pts:[[x,y]]});
+ heart(.2,.22,.07,'#ff4fa3');heart(.33,.28,.055,'#ffb3d9','chalk');heart(.78,.2,.06,'#3ad7ff');
+ flower(.12,.5,.06,'#ffb3d9','#c8ff5a');flower(.88,.46,.055,'#3ad7ff','#3ad7ff');flower(.68,.74,.045,'#ff4fa3','#c8ff5a');
+ add([[.3,.67],[.4,.665],[.5,.668],[.6,.672]],'#ff4fa3','neon',6);
+ for(const[x,y,c]of[[.45,.18,'#ffd23f'],[.56,.24,'#ffffff'],[.24,.78,'#b98bff'],[.86,.75,'#ffd23f']]){const s=.018;add([[x-s*H/W,y],[x+s*H/W,y]],c,'spark',5);add([[x,y-s],[x,y+s]],c,'spark',5)}
+ document.fonts.load('500 120px Caveat').then(()=>{word('hello wall',.3,.47,.17,'#ff4fa3');rebuild()});rebuild()}
+</script>
+<script src="../_shared/dk.js" defer></script>
+</body>
+</html>

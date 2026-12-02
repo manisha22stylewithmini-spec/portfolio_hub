@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Finger Garden — grow flowers with your fingertips</title>
+<meta name="description" content="Show your open palms to the camera and a garden grows from your fingertips; make a fist to pause. Hand tracking runs entirely in your browser; your camera never leaves this page.">
+<meta name="theme-color" content="#e9e1d6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a2420;--mu:#7a6d64;--line:rgba(58,45,40,.14);--acc:#e0528f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#1d1a18}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.ctl{position:fixed;z-index:6;top:max(14px,env(safe-area-inset-top));right:14px;display:flex;gap:8px}
+.ctl button{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(40,34,30,.32);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;transition:background .2s,transform .15s}
+.ctl button:hover,.ctl button[aria-expanded=true]{background:rgba(40,34,30,.6)}
+.ctl button:active{transform:scale(.92)}
+.ctl button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ctl svg{width:18px;height:18px}
+.hint{position:fixed;z-index:5;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:8px 16px;border-radius:99px;background:rgba(40,34,30,.42);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:13px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+.hint.off{opacity:0}
+
+/* settings panel */
+.panel{position:fixed;z-index:6;top:calc(max(14px,env(safe-area-inset-top)) + 52px);right:14px;width:310px;max-height:calc(100dvh - 90px);overflow:auto;padding:16px 16px 18px;border-radius:20px;background:rgba(252,248,243,.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 18px 50px -18px rgba(40,20,10,.45);transform-origin:top right;transition:opacity .25s,transform .25s;scrollbar-width:thin}
+.panel.off{opacity:0;transform:scale(.96) translateY(-6px);pointer-events:none}
+.panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.panel header b{font:400 30px/1 'Pinyon Script',cursive;color:#3a2d28}
+.panel header button{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--mu);font-size:20px}
+.panel header button:hover{background:rgba(58,45,40,.08)}
+.panel section{padding:12px 0;border-top:1px solid var(--line)}
+.panel section:first-of-type{border-top:0}
+.panel h3{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);margin-bottom:9px}
+.panel h3 small{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:#b0675f}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:21px;background:#fff;border:1px solid var(--line);transition:transform .12s,opacity .2s,border-color .2s}
+.chips button[aria-pressed=false]{opacity:.32;filter:grayscale(.7)}
+.chips button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px rgba(224,82,143,.18)}
+.chips button:active{transform:scale(.9)}
+.chips button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:flex;padding:3px;border-radius:12px;background:rgba(58,45,40,.07);margin-bottom:10px}
+.seg button{all:unset;cursor:pointer;flex:1;text-align:center;padding:7px 6px;border-radius:9px;font-size:13px;color:var(--mu);transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(40,20,10,.12)}
+.seg button:focus-visible{outline:2px solid var(--acc)}
+.sl{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:10px;font-size:13px;color:var(--mu);margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.tg{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:var(--ink);margin-bottom:6px;cursor:pointer}
+.tg input{appearance:none;width:38px;height:22px;border-radius:99px;background:rgba(58,45,40,.2);position:relative;cursor:pointer;transition:background .2s;flex:none}
+.tg input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.tg input:checked{background:var(--acc)}
+.tg input:checked::after{transform:translateX(16px)}
+.tg input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:8px}
+.mini .tg{font-size:12.5px;margin:0}
+.mini .tg input{width:32px;height:18px}.mini .tg input::after{width:12px;height:12px}.mini .tg input:checked::after{transform:translateX(14px)}
+.panel input[type=text]{width:100%;margin-top:6px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;color:var(--ink)}
+.panel input[type=text]:focus{outline:2px solid var(--acc);outline-offset:0}
+.dis{opacity:.45;pointer-events:none}
+@media (max-width:600px){.panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:62dvh;transform-origin:bottom center}}
+
+/* start screen */
+.gate{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 78% 30%,rgba(255,250,240,.9),rgba(255,250,240,0) 55%),linear-gradient(160deg,#efe7dc,#d9ccbb);transition:opacity .7s}
+.gate.off{opacity:0;pointer-events:none}
+.card{max-width:440px;text-align:center}
+.card .em{font-size:30px;letter-spacing:6px;margin-bottom:6px}
+.card h1{font:400 clamp(54px,9vw,86px)/1 'Pinyon Script',cursive;color:#3a2d28;margin-bottom:10px}
+.card p{font-size:15px;line-height:1.6;color:#6d6058;margin:0 auto 24px;max-width:36ch}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row button{all:unset;cursor:pointer;padding:12px 22px;border-radius:99px;font-weight:500;font-size:14.5px;border:1px solid rgba(58,45,40,.25);transition:transform .15s,background .2s}
+.row button.p{background:#3a2d28;color:#fbf6ef;border-color:#3a2d28}
+.row button:not(.p):hover{background:rgba(255,255,255,.5)}
+.row button:active{transform:scale(.96)}
+.row button:focus-visible{outline:2px solid #3a2d28;outline-offset:3px}
+.note{margin-top:18px;font-size:12px;color:#8c7f76}
+#err{margin-top:12px;font-size:13px;color:#b23a2e;min-height:1em}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted></video>
+<canvas id="cv" aria-label="Your garden"></canvas>
+
+<div class="ctl">
+  <button id="tune" aria-label="Garden settings" aria-expanded="false" aria-controls="panel" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <button id="clear" aria-label="Clear the garden" title="Clear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+  <button id="shot" aria-label="Save a photo of your garden" title="Save photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+</div>
+
+<aside class="panel off" id="panel" aria-label="Garden settings">
+  <header><b>Your garden</b><button id="pClose" aria-label="Close settings">×</button></header>
+  <section>
+    <h3>Flowers</h3>
+    <div class="chips" id="chips"></div>
+    <label class="sl">Size <input type="range" id="sSize" min="60" max="170"></label>
+  </section>
+  <section>
+    <h3>Planting</h3>
+    <label class="tg">Plant while I move <input type="checkbox" id="tPlant"></label>
+    <label class="tg">Open palm plants, fist pauses <input type="checkbox" id="tGest"></label>
+    <label class="sl">Speed <input type="range" id="sRate" min="1" max="10"></label>
+  </section>
+  <section>
+    <h3>Stems</h3>
+    <div class="seg" id="segStem"><button data-v="pastel">Pastel</button><button data-v="rainbow">Rainbow</button><button data-v="green">Garden</button></div>
+    <label class="sl">Thickness <input type="range" id="sThick" min="50" max="240"></label>
+    <label class="sl">Sway <input type="range" id="sSway" min="0" max="250"></label>
+  </section>
+  <section>
+    <h3>Butterflies</h3>
+    <div class="seg" id="segFly"><button data-v="real">Realistic</button><button data-v="emoji">🦋 Emoji</button><button data-v="off">Off</button></div>
+    <label class="sl">How many <input type="range" id="sFlies" min="2" max="32"></label>
+    <label class="tg" style="margin-top:8px">Fly in before it's full <input type="checkbox" id="tEarly"></label>
+  </section>
+  <section>
+    <h3>Message</h3>
+    <label class="tg">Show when the garden is full <input type="checkbox" id="tMsg"></label>
+    <input type="text" id="msg" maxlength="70" aria-label="Message text">
+  </section>
+</aside>
+
+<div class="hint off" id="hint">Wave your fingers to plant flowers</div>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <div class="em" aria-hidden="true">🌸🦋🌻</div>
+    <h1>Finger Garden</h1>
+    <p>Show your open palms to the camera and wave your fingers. Every fingertip carries a seed, every move plants a flower, and a fist pauses the garden.</p>
+    <div class="row"><button class="p" id="goCam">Start camera</button><button id="goTouch">Use mouse or touch</button></div>
+    <div id="err" role="status"></div>
+    <div class="note">Hand tracking runs in your browser. Your camera never leaves this page.</div>
+  </div>
+</div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const cv=$('cv'),X=cv.getContext('2d'),vid=$('vid');
+const EM=['🌹','🌸','🌻','🪷','🌿','💎','🪻','✨','🌷','🌼'];
+const PAL={pastel:['#ff8fc8','#b79bff','#ffd84d','#7fe0a0','#7cc4ff','#ff9f6e','#ff6fae','#9be7ff','#c6f07a','#f7a8ff'],
+ rainbow:['#ff3b5c','#ff8a1c','#ffd60a','#2fd36b','#1fa8ff','#6b5bff','#d64bff'],green:['#4f9a4a','#6bb35a','#3f8a46','#88c06b','#5e9e3f']};
+const MAX=180,FULL=42,GROW=700;
+let W=0,H=0,DPR=1,S=28,mode='idle',hl=null,lastVT=-1,gestOpen=null;
+const flowers=[],flies=[],tips=new Map(),hands=new Map();let textA=0;
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
+
+/* settings, remembered on this device */
+const DEF={em:['🌹','🌸','🌻','🪷','🌿','💎','🪻','✨'],size:100,plant:true,rate:6,stem:'pastel',thick:100,sway:100,fly:'real',flies:14,early:false,gest:true,msgOn:true,msg:'Look at this beautiful garden you have created.'};
+let C=Object.assign({},DEF);try{Object.assign(C,JSON.parse(localStorage.getItem('fg-cfg')||'{}'))}catch(e){}
+if(!Array.isArray(C.em)||!C.em.length)C.em=DEF.em.slice();if(C.fly==='color')C.fly='real';
+const save=()=>{try{localStorage.setItem('fg-cfg',JSON.stringify(C))}catch(e){}};
+const seed=()=>pick(C.em);
+
+/* emoji sprites, drawn once */
+const SPR={};function spr(ch){if(SPR[ch])return SPR[ch];const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');
+ g.font='74px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(ch,48,54);return SPR[ch]=c}
+[...EM,'🦋'].forEach(spr);
+
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;X.setTransform(DPR,0,0,DPR,0,0);S=Math.max(22,Math.min(44,Math.min(W,H)*.042))}
+addEventListener('resize',resize);resize();
+
+/* planting */
+function plant(x,y,em,grown){
+ if(y>H-30)y=H-30;
+ flowers.push({x0:x+rnd(-.016,.016)*W,x,y,cx:x+rnd(-.028,.028)*W,ph:rnd(0,6.28),amp:rnd(3,8),ci:Math.random()*100|0,em,t0:grown?-1e9:performance.now(),k:rnd(.82,1.15)});
+ if(flowers.length>MAX)flowers.shift()}
+function tipStep(t,x,y,now,allow=true){
+ if(t.x===undefined){t.x=x;t.y=y;t.lx=x;t.ly=y;t.lt=now;t.em=seed()}
+ if(!C.em.includes(t.em))t.em=seed();
+ t.x+=(x-t.x)*.55;t.y+=(y-t.y)*.55;t.on=(t.on??1)+((allow?1:0)-(t.on??1))*.3;
+ if(!allow){t.lx=t.x;t.ly=t.y;return}
+ const d=Math.hypot(t.x-t.lx,t.y-t.ly),need=W*(.072-C.rate*.0058),gap=330-C.rate*26;
+ if(C.plant&&d>Math.max(18,need)&&now-t.lt>gap&&t.y<H-40){plant(t.x,t.y,t.em);t.em=seed();t.lx=t.x;t.ly=t.y;t.lt=now;hint(false)}}
+
+/* butterflies */
+const SPECIES={
+ monarch:{base:['#ffb347','#f28c1c','#d65d0a'],vein:'#1a0f08',vw:3.4,border:16,edge:'#140b06',dot:'#fff6e4',paint(g){g.fillStyle='#140b06';g.beginPath();g.ellipse(212,42,44,26,-.35,0,7);g.fill();g.fillStyle='#ffb347';for(const[x,y]of[[196,38],[212,50],[226,40]]){g.beginPath();g.arc(x,y,5,0,7);g.fill()}g.fillStyle='#fff6e4';for(const[x,y]of[[220,28],[232,56],[204,58]]){g.beginPath();g.arc(x,y,3.4,0,7);g.fill()}}},
+ morpho:{base:['#9be8ff','#2ab0ff','#0b62de','#06307e'],vein:'rgba(6,24,70,.45)',vw:1.5,border:34,edge:'#0b0f1c',dot:'#eaf6ff'},
+ swallow:{tail:1,base:['#fff6b8','#ffe372','#f2c64c'],vein:'#1a1408',vw:2.4,border:20,edge:'#15120a',dot:'#ffe372',paint(g){g.strokeStyle='#15120a';g.lineCap='butt';for(let i=0;i<4;i++){g.lineWidth=12-i;g.beginPath();g.moveTo(52+i*44,36-i*6);g.lineTo(26+i*30,118);g.stroke()}g.fillStyle='#3a7bd5';for(const[x,y]of[[160,214],[132,228],[104,226]]){g.beginPath();g.arc(x,y,4.5,0,7);g.fill()}g.fillStyle='#ff7a1a';g.beginPath();g.arc(154,232,6,0,7);g.fill()}},
+ admiral:{base:['#30211c','#1a1210'],vein:'rgba(0,0,0,.5)',vw:1.6,border:8,edge:'#0d0908',dot:'#ffffff',paint(g){g.strokeStyle='#ff5a1f';g.lineCap='round';g.lineWidth=17;g.beginPath();g.moveTo(96,44);g.quadraticCurveTo(170,64,196,108);g.stroke();g.lineWidth=13;g.beginPath();g.moveTo(172,176);g.quadraticCurveTo(168,226,118,234);g.stroke();g.fillStyle='#fff';for(const[x,y]of[[206,34],[224,50],[192,26],[230,66]]){g.beginPath();g.arc(x,y,4.5,0,7);g.fill()}}},
+ lady:{base:['#ffc896','#f49a55','#de7434'],vein:'#2a1508',vw:1.8,border:10,edge:'#2a1508',dot:'#ffffff',paint(g){g.fillStyle='#22120a';g.beginPath();g.ellipse(206,46,50,30,-.4,0,7);g.fill();g.fillStyle='#fff';for(const[x,y]of[[200,36],[220,50],[184,54],[228,32]]){g.beginPath();g.arc(x,y,4.2,0,7);g.fill()}g.fillStyle='#22120a';for(const[x,y]of[[130,80],[150,100],[110,104]]){g.beginPath();g.arc(x,y,6,0,7);g.fill()}for(const[x,y]of[[150,206],[126,222],[100,220]]){g.fillStyle='#22120a';g.beginPath();g.arc(x,y,6,0,7);g.fill();g.fillStyle='#5ab0ff';g.beginPath();g.arc(x,y,2.6,0,7);g.fill()}}},
+ white:{base:['#ffffff','#f8f6ee','#e9e5d6'],vein:'rgba(120,120,96,.3)',vw:1.1,border:0,paint(g){g.fillStyle='rgba(60,60,60,.85)';g.beginPath();g.ellipse(222,36,30,20,-.4,0,7);g.fill();g.fillStyle='#2a2a2a';for(const[x,y]of[[150,70],[120,92]]){g.beginPath();g.arc(x,y,7,0,7);g.fill()}}}};
+const SPK=['monarch','monarch','morpho','morpho','swallow','admiral','lady','white'];
+function wingPath(g,tail){g.beginPath();g.moveTo(6,112);g.bezierCurveTo(30,40,150,4,236,26);g.bezierCurveTo(252,54,232,98,160,118);g.bezierCurveTo(110,128,50,126,6,120);g.closePath();
+ g.moveTo(6,124);g.bezierCurveTo(60,122,150,134,178,172);if(tail){g.bezierCurveTo(188,194,182,214,172,226);g.lineTo(186,254);g.lineTo(160,236);g.bezierCurveTo(140,246,110,244,90,236)}else g.bezierCurveTo(196,206,166,244,120,240);g.bezierCurveTo(76,236,32,192,6,132);g.closePath()}
+const SPW={};function wing(k){if(SPW[k])return SPW[k];const sp=SPECIES[k],c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+ g.save();wingPath(g,sp.tail);g.clip();const gr=g.createRadialGradient(16,120,8,40,120,250);sp.base.forEach((col,i)=>gr.addColorStop(i/(sp.base.length-1),col));g.fillStyle=gr;g.fillRect(0,0,256,256);
+ if(sp.paint)sp.paint(g);
+ g.strokeStyle=sp.vein;g.lineWidth=sp.vw;g.lineCap='round';
+ for(const[x,y]of[[236,30],[222,70],[192,100],[150,116],[108,122],[200,40]]){g.beginPath();g.moveTo(6,116);g.quadraticCurveTo((6+x)/2,(116+y)/2-14,x,y);g.stroke()}
+ for(const[x,y]of[[178,176],[160,222],[122,240],[72,216],[32,172]]){g.beginPath();g.moveTo(6,128);g.quadraticCurveTo((6+x)/2,(128+y)/2-8,x,y);g.stroke()}
+ if(sp.border){g.lineWidth=sp.border;g.strokeStyle=sp.edge;wingPath(g,sp.tail);g.stroke();g.fillStyle=sp.dot;
+  const dot=(x,y,cx,cy,r)=>{const d=Math.hypot(cx-x,cy-y),m=Math.min(sp.border*.22,6);g.beginPath();g.arc(x+(cx-x)/d*m,y+(cy-y)/d*m,r,0,7);g.fill()};
+  for(const[x,y]of[[64,56],[100,34],[140,22],[180,17],[214,22],[238,44],[240,68],[224,92],[198,108]])dot(x,y,120,70,2.6);
+  for(const[x,y]of[[172,182],[176,204],[160,226],[136,238],[106,238],[80,226],[56,206]])dot(x,y,100,180,2.4)}
+ const sh=g.createLinearGradient(0,0,256,256);sh.addColorStop(0,'rgba(255,255,255,.18)');sh.addColorStop(.5,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(0,0,0,.12)');g.fillStyle=sh;g.fillRect(0,0,256,256);
+ g.restore();g.strokeStyle='rgba(20,10,5,.55)';g.lineWidth=1.4;wingPath(g,sp.tail);g.stroke();
+ const dk=document.createElement('canvas');dk.width=dk.height=256;const q=dk.getContext('2d');q.drawImage(c,0,0);q.globalCompositeOperation='source-atop';q.fillStyle='rgba(10,5,0,.55)';q.fillRect(0,0,256,256);SPW[k+'_d']=dk;return SPW[k]=c}
+Object.keys(SPECIES).forEach(wing);
+function spawnFly(){const side=Math.random()<.5;flies.push({x:side?-30:W+30,y:rnd(.05,.6)*H,a:side?rnd(-.4,.4):Math.PI+rnd(-.4,.4),v:rnd(38,70),s:rnd(.75,1.15),ph:rnd(0,60),f:rnd(6.5,9.5),sp:pick(SPK)})}
+function stepFlies(dt){
+ const ready=C.early?flowers.length>=6:textA>.05||flowers.length>=FULL;
+ const want=C.fly==='off'||!ready?0:Math.min(C.flies,Math.max(4,Math.round(C.flies*Math.min(1,flowers.length/(FULL*1.6)))));
+ if(flies.length<want&&Math.random()<dt*2.5)spawnFly();
+ if(flies.length>want&&Math.random()<dt*2){const b=flies[0];b.leave=true}
+ for(const b of flies){b.a+=rnd(-1,1)*dt*2.2;
+  if(b.leave){const e=b.x<W/2?Math.PI:0;let d=e-b.a;d=Math.atan2(Math.sin(d),Math.cos(d));b.a+=d*dt*3}
+  else if(b.x<-40||b.x>W+40||b.y<-40||b.y>H*.85){const ang=Math.atan2(H*.32-b.y,W/2-b.x);let d=ang-b.a;d=Math.atan2(Math.sin(d),Math.cos(d));b.a+=d*dt*2.5}
+  b.x+=Math.cos(b.a)*b.v*dt;b.y+=Math.sin(b.a)*b.v*dt*.75+Math.sin(performance.now()/300+b.ph)*.4}
+ for(let i=flies.length-1;i>=0;i--)if(flies[i].leave&&(flies[i].x<-90||flies[i].x>W+90))flies.splice(i,1)}
+function drawButterfly(b,now){
+ const t=now/1000,glide=Math.sin(t*.8+b.ph)>.72,cyc=t*b.f+b.ph,open=glide?.9+.06*Math.sin(t*5+b.ph):.5+.5*Math.cos(cyc*Math.PI*2),
+  sx=.1+.9*open,L=S*.78*b.s,k=L/236,img=SPW[b.sp],bob=glide?0:-Math.cos(cyc*Math.PI*2)*L*.08;
+ X.save();X.translate(b.x,b.y+bob);X.rotate(Math.max(-.5,Math.min(.5,Math.cos(b.a)*.35))+Math.sin(t*1.3+b.ph)*.06);
+ for(const sd of[-1,1]){X.save();X.scale(sd*sx,1-(1-open)*.08);X.drawImage(img,-6*k,-118*k,256*k,256*k);
+  if(open<.6){X.globalAlpha=(.6-open)/.6;X.drawImage(SPW[b.sp+'_d'],-6*k,-118*k,256*k,256*k);X.globalAlpha=1}X.restore()}
+ const u=L;X.fillStyle='#1d1410';X.beginPath();X.ellipse(0,u*.24,u*.055,u*.3,0,0,7);X.fill();
+ X.fillStyle='#2b201a';X.beginPath();X.ellipse(0,-u*.02,u*.075,u*.12,0,0,7);X.fill();
+ X.fillStyle='#1d1410';X.beginPath();X.arc(0,-u*.17,u*.055,0,7);X.fill();
+ X.strokeStyle='#1d1410';X.lineWidth=Math.max(.7,u*.022);X.beginPath();X.moveTo(-u*.02,-u*.2);X.quadraticCurveTo(-u*.1,-u*.45,-u*.24,-u*.56);X.moveTo(u*.02,-u*.2);X.quadraticCurveTo(u*.1,-u*.45,u*.24,-u*.56);X.stroke();
+ X.beginPath();X.arc(-u*.24,-u*.56,u*.028,0,7);X.arc(u*.24,-u*.56,u*.028,0,7);X.fill();
+ X.restore()}
+
+/* video placement */
+function cover(){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,s=Math.max(W/vw,H/vh);return{s,dw:vw*s,dh:vh*s,ox:(W-vw*s)/2,oy:(H-vh*s)/2}}
+const toScreen=(p,c)=>[W-(c.ox+p.x*c.dw),c.oy+p.y*c.dh];
+
+function drawVideo(c){X.save();X.translate(W,0);X.scale(-1,1);X.drawImage(vid,c.ox,c.oy,c.dw,c.dh);X.restore()}
+/* drawing */
+function drawBG(now){
+ if(mode==='cam'&&vid.readyState>=2){drawVideo(cover());return}
+ const g=X.createLinearGradient(0,0,W,H);g.addColorStop(0,'#eee6da');g.addColorStop(1,'#d6c9b8');X.fillStyle=g;X.fillRect(0,0,W,H);
+ const r=X.createRadialGradient(W*.8,H*.3,0,W*.8,H*.3,Math.max(W,H)*.6);r.addColorStop(0,'rgba(255,251,242,.95)');r.addColorStop(1,'rgba(255,251,242,0)');X.fillStyle=r;X.fillRect(0,0,W,H)}
+function emo(ch,x,y,size,a=1,sx=1){X.globalAlpha=a;X.drawImage(spr(ch),x-size*sx/2,y-size/2,size*sx,size);X.globalAlpha=1}
+function drawFlowers(now){
+ const t=now/1000,pal=PAL[C.stem]||PAL.pastel,sz=S*C.size/100,sway=C.sway/100;X.lineCap='round';X.lineWidth=Math.max(1.2,S*.075*C.thick/100);
+ for(const f of flowers){const g=Math.min(1,(now-f.t0)/GROW),e=1-Math.pow(1-g,3),sw=Math.sin(t*.9+f.ph)*f.amp*sway,hx=f.x+sw,cx=f.cx+sw*.45,y0=H+6,cy=(f.y+H)/2;
+  X.strokeStyle=pal[f.ci%pal.length];X.beginPath();X.moveTo(f.x0,y0);
+  for(let i=1;i<=18;i++){const s=e*i/18,u=1-s;X.lineTo(u*u*f.x0+2*u*s*cx+s*s*hx,u*u*y0+2*u*s*cy+s*s*f.y)}X.stroke();
+  if(g>.55){const p=Math.min(1,(g-.55)/.45),pop=p<1?1+Math.sin(p*Math.PI)*.35:1,u=1-e;emo(f.em,u*u*f.x0+2*u*e*cx+e*e*hx,u*u*y0+2*u*e*cy+e*e*f.y,sz*f.k*pop*p)}}}
+function drawText(){
+ if(C.msgOn&&flowers.length>=FULL)textA=Math.min(1,textA+.012);else textA=Math.max(0,textA-.05);if(textA<=0)return;
+ const fs=Math.max(20,Math.min(40,W*.024));X.font=`${fs}px "Pinyon Script","Snell Roundhand",cursive`;X.textAlign='center';X.textBaseline='middle';
+ X.globalAlpha=textA;X.shadowColor='rgba(40,24,16,.55)';X.shadowBlur=14;X.fillStyle='#fff';X.fillText(C.msg||DEF.msg,W/2,H*.17);X.shadowBlur=0;X.globalAlpha=1}
+function drawFlies(now){for(const b of flies){if(C.fly==='emoji'){const flap=.35+.65*Math.abs(Math.sin(now/90+b.ph));emo('🦋',b.x,b.y,S*b.s,1,flap)}else drawButterfly(b,now)}}
+function drawTips(now){const sz=S*C.size/100*.95;for(const t of tips.values())if(t.x!==undefined&&(t.on??1)>.05)emo(t.em,t.x,t.y-sz*.15+Math.sin(now/260+t.x)*2,sz*(.6+.4*(t.on??1)),.95*(t.on??1))}
+
+/* hand tracking + gestures: open palm facing the camera plants, a fist pauses */
+function handState(lm,label){
+ const d=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
+ const ext=[[8,6],[12,10],[16,14],[20,18]].map(([t,p])=>d(t,0)>d(p,0)*1.12);
+ const thumb=d(4,17)>d(3,17)*1.04&&d(4,0)>d(2,0)*1.2,n=ext.filter(Boolean).length;
+ const cz=(lm[5].x-lm[0].x)*(lm[17].y-lm[0].y)-(lm[5].y-lm[0].y)*(lm[17].x-lm[0].x);
+ const palm=label==='Left'?cz>0:label==='Right'?cz<0:true;
+ return{fingers:[thumb,...ext],n,palm,open:n>=3&&palm,fist:n<=1}}
+function track(now){
+ if(mode!=='cam'||!hl||vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
+ const c=cover();let res;try{res=hl.detectForVideo(vid,now)}catch(e){return}
+ const seen=new Set(),hd=res.handedness||res.handednesses||[];let anyOpen=false,anyHand=false;
+ (res.landmarks||[]).forEach((lm,h)=>{const label=hd[h]&&hd[h][0]?hd[h][0].categoryName:'',st=handState(lm,label),hs=hands.get(h)||{o:0};
+  hs.o+=((st.open?1:st.fist?0:hs.o>.5?1:0)-hs.o)*.35;hands.set(h,hs);anyHand=true;const ok=!C.gest||hs.o>.5;if(ok)anyOpen=true;
+  [4,8,12,16,20].forEach((j,fi)=>{const k=h+'-'+j,[x,y]=toScreen(lm[j],c);seen.add(k);if(!tips.has(k))tips.set(k,{});tipStep(tips.get(k),x,y,now,ok&&(!C.gest||st.fingers[fi]))})});
+ for(const k of [...tips.keys()])if(!seen.has(k))tips.delete(k);
+ for(const k of [...hands.keys()])if(!(res.landmarks||[])[k])hands.delete(k);
+ if(C.gest&&anyHand&&anyOpen!==gestOpen){gestOpen=anyOpen;hint(true,anyOpen?'🖐 Planting':'✊ Paused. Open your palm to plant')}}
+
+/* pointer and touch: every contact point is a fingertip */
+cv.addEventListener('pointermove',e=>{if(mode!=='touch')return;const k='p'+e.pointerId;if(!tips.has(k))tips.set(k,{});tipStep(tips.get(k),e.clientX,e.clientY,performance.now())});
+cv.addEventListener('pointerdown',e=>{if(!$('panel').classList.contains('off')){togglePanel(false);return}if(mode!=='touch')return;const k='p'+e.pointerId;if(!tips.has(k))tips.set(k,{});const t=tips.get(k);tipStep(t,e.clientX,e.clientY,performance.now());if(t.y<H-40){plant(t.x,t.y,t.em);t.em=seed();t.lx=t.x;t.ly=t.y;t.lt=performance.now();hint(false)}});
+const drop=e=>{if(e.pointerType!=='mouse')tips.delete('p'+e.pointerId)};cv.addEventListener('pointerup',drop);cv.addEventListener('pointercancel',drop);
+cv.addEventListener('pointerleave',e=>tips.delete('p'+e.pointerId));
+
+/* loop */
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ track(now);drawBG(now);drawText();drawFlowers(now);stepFlies(dt);drawFlies(now);drawTips(now)}
+requestAnimationFrame(frame);
+
+/* settings panel */
+const chips=$('chips');chips.innerHTML=EM.map(e=>`<button type="button" data-e="${e}" aria-pressed="${C.em.includes(e)}" aria-label="${e}">${e}</button>`).join('');
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const em=b.dataset.e,on=C.em.includes(em);
+ if(on&&C.em.length===1)return;C.em=on?C.em.filter(x=>x!==em):[...C.em,em];b.setAttribute('aria-pressed',!on);save()});
+function seg(id,key){const el=$(id),sync=()=>[...el.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===C[key]));sync();
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;C[key]=b.dataset.v;sync();save();panelUI()})}
+seg('segStem','stem');seg('segFly','fly');
+const bind=(id,key,num)=>{const el=$(id);if(el.type==='checkbox')el.checked=!!C[key];else el.value=C[key];
+ el.addEventListener('input',()=>{C[key]=el.type==='checkbox'?el.checked:num?+el.value:el.value;save();panelUI()})};
+[['sSize','size',1],['tPlant','plant'],['sRate','rate',1],['sThick','thick',1],['sSway','sway',1],['sFlies','flies',1],['tEarly','early'],['tGest','gest'],['tMsg','msgOn'],['msg','msg']].forEach(a=>bind(...a));
+function panelUI(){$('sFlies').closest('label').classList.toggle('dis',C.fly==='off');$('tEarly').closest('label').classList.toggle('dis',C.fly==='off');$('tGest').closest('label').classList.toggle('dis',mode==='touch')}
+panelUI();
+function togglePanel(on){const p=$('panel');on=on??p.classList.contains('off');p.classList.toggle('off',!on);$('tune').setAttribute('aria-expanded',on)}
+$('tune').onclick=()=>togglePanel();$('pClose').onclick=()=>togglePanel(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')togglePanel(false)});
+
+/* controls */
+let hintT=0;function hint(on,msg){const h=$('hint');if(msg)h.textContent=msg;clearTimeout(hintT);h.classList.toggle('off',!on);if(on)hintT=setTimeout(()=>h.classList.add('off'),6000)}
+$('clear').onclick=()=>{flowers.length=0;for(const b of flies)b.leave=true;textA=0};
+$('shot').onclick=()=>{cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='finger-garden.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png')};
+function begin(m){mode=m;$('gate').classList.add('off');cv.style.cursor=m==='touch'?'none':'default';panelUI();hint(true,m==='touch'?'Move or tap to plant flowers':'Show your open palms and wave your fingers')}
+$('goTouch').onclick=()=>begin('touch');
+$('goCam').onclick=async()=>{const b=$('goCam');b.textContent='Starting…';$('err').textContent='';
+ try{const tv=new URLSearchParams(location.search).get('video');
+  if(tv){vid.src=tv;vid.loop=true;await vid.play()}else{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});vid.srcObject=s;await vid.play()}
+  b.textContent='Loading hand tracking…';
+  const mp=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const make=async(Task,url,extra)=>{const o=d=>Object.assign({baseOptions:{modelAssetPath:url,delegate:d},runningMode:'VIDEO'},extra);try{return await Task.createFromOptions(fs,o('GPU'))}catch(e){return await Task.createFromOptions(fs,o('CPU'))}};
+  hl=await make(mp.HandLandmarker,'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',{numHands:2,minHandDetectionConfidence:.5,minTrackingConfidence:.5});
+  begin('cam')}
+ catch(e){b.textContent='Start camera';$('err').textContent=e&&e.name==='NotAllowedError'?'Camera permission was denied. You can still plant with your mouse or finger.':'Could not start the camera. Try mouse or touch instead.'}};
+
+/* ?demo: a grown garden for previews */
+if(/[?&]demo/.test(location.search)){begin('touch');hint(false);
+ for(let i=0;i<120;i++){const x=rnd(.02,.98)*W,y=H*(.22+Math.pow(Math.random(),.8)*.62);plant(x,y,seed(),true)}
+ textA=1;for(let i=0;i<Math.min(C.flies,14);i++){spawnFly();const b=flies[i];b.x=rnd(.05,.95)*W;b.y=rnd(.08,.6)*H}}
+</script>
+<script src="../_shared/dk.js" defer></script>
+</body>
+</html>

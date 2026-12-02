@@ -1,4 +1,4 @@
-# Landing Page Studies — 28 designs, 28 styles
+# Landing Page Studies — 30 designs, 30 styles
 
 A portfolio of 28 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
 
@@ -36,6 +36,8 @@ Everything is **plain HTML, CSS and JavaScript**. There is no build step, no fra
 | 30 | `30-mirror` | Mirror | Paint on a face map and see it on your live webcam face via MediaPipe face tracking (a study after a reel by @gnani.dev) |
 | 31 | `31-leaf-mandala` | Leaf Mandala | A turtle-style generative leaf mandala drawn alongside its Python source (a study after a reel by @progzeina) |
 | 32 | `32-ascii-tree` | Christmas Tree | An ASCII-art Christmas tree you can spin, light up and snow on, with gifts to open |
+| 33 | `33-finger-garden` | Finger Garden | Wave your fingers at the camera and a flower garden grows from your fingertips; open palm plants, fist pauses; realistic butterflies, settings panel; MediaPipe hand tracking with mouse and touch fallback |
+| 34 | `34-light-wall` | Light Wall | A projector-ready neon drawing wall: point one finger at the webcam to draw glowing light in the air; MediaPipe hand gestures with mouse, pen and touch fallback |
 
 ## Project structure
 
