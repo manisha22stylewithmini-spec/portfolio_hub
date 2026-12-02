@@ -16,7 +16,7 @@ html,body{height:100%;overflow:hidden;background:#20262e}
 body{font-family:'DM Sans',system-ui,sans-serif;color:#fff}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
 #vid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.bar{position:fixed;z-index:5;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border-radius:20px;background:rgba(30,40,52,.38);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none;transition:opacity .4s}
+.bar{position:fixed;z-index:5;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border-radius:20px;background:rgba(30,40,52,.72);border:1px solid rgba(255,255,255,.22);max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none;transition:opacity .4s}
 .bar::-webkit-scrollbar{display:none}
 .bar.off{opacity:0;pointer-events:none}
 .seg{display:flex;padding:3px;border-radius:13px;background:rgba(255,255,255,.1);flex:none}
@@ -28,7 +28,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:#fff}
 .sep{width:1px;height:24px;background:rgba(255,255,255,.22);margin:0 3px;flex:none}
 .size{display:flex;align-items:center;gap:7px;font-size:12px;color:rgba(255,255,255,.75);flex:none;padding:0 4px}
 .size input{width:80px;accent-color:#fff}
-.hint{position:fixed;z-index:5;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 16px;border-radius:99px;background:rgba(30,40,52,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:13px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+.hint{position:fixed;z-index:5;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 16px;border-radius:99px;background:rgba(30,40,52,.75);font-size:13px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
 .hint.off{opacity:0}
 .gate{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:24px;transition:opacity .8s}
 .gate.off{opacity:0;pointer-events:none}
@@ -36,7 +36,7 @@ body{font-family:'DM Sans',system-ui,sans-serif;color:#fff}
 .card h1{font:300 italic clamp(52px,9vw,92px)/1 'Fraunces',Georgia,serif;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 30px rgba(40,60,90,.35);margin-bottom:14px}
 .card p{font-size:15.5px;line-height:1.65;color:#2e3b49;margin:0 auto 24px;max-width:38ch}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.row button{all:unset;cursor:pointer;padding:12px 22px;border-radius:99px;font-weight:500;font-size:14.5px;border:1px solid rgba(38,50,63,.28);color:#26323f;background:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .15s,background .2s}
+.row button{all:unset;cursor:pointer;padding:12px 22px;border-radius:99px;font-weight:500;font-size:14.5px;border:1px solid rgba(38,50,63,.28);color:#26323f;background:rgba(255,255,255,.7);transition:transform .15s,background .2s}
 .row button.p{background:#26323f;border-color:#26323f;color:#fff}
 .row button:not(.p):hover{background:rgba(255,255,255,.6)}
 .row button:active{transform:scale(.96)}
@@ -140,8 +140,7 @@ function stepDrips(dt){for(let i=drips.length-1;i>=0;i--){const d=drips[i];if(d.
 function cover(w,h){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,s=Math.max(w/vw,h/vh);return{s,dw:vw*s,dh:vh*s,ox:(w-vw*s)/2,oy:(h-vh*s)/2}}
 function drawSource(g,w,h){if(mode==='cam'&&vid.readyState>=2){const c=cover(w,h);g.save();g.translate(w,0);g.scale(-1,1);g.drawImage(vid,c.ox,c.oy,c.dw,c.dh);g.restore()}else g.drawImage(bokehC,0,0,w,h)}
 function drawFog(){F.globalCompositeOperation='source-over';
- if(HAS_FILTER){F.filter='blur(10px) saturate(.7) brightness(1.1)';drawSource(F,FW,FH);F.filter='none'}
- else{drawSource(T,tinyC.width,tinyC.height);F.imageSmoothingEnabled=true;F.imageSmoothingQuality='high';F.drawImage(tinyC,0,0,FW,FH)}
+ drawSource(F,FW,FH);
  F.fillStyle='rgba(226,234,244,.5)';F.fillRect(0,0,FW,FH);F.drawImage(frostC,0,0);
  F.globalCompositeOperation='destination-out';F.drawImage(maskC,0,0);F.globalCompositeOperation='source-over';X.drawImage(fogC,0,0,W,H)}
 function star(x,y,s,a){X.globalAlpha=a;X.beginPath();for(let i=0;i<8;i++){const t=i*Math.PI/4,r=i%2?s*.3:s;X.lineTo(x+Math.cos(t)*r,y+Math.sin(t)*r)}X.closePath();X.fill()}
