@@ -1,4 +1,4 @@
-# Landing Page Studies — 30 designs, 30 styles
+# Landing Page Studies — 32 designs, 32 styles
 
 A portfolio of 28 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
 
@@ -38,6 +38,8 @@ Everything is **plain HTML, CSS and JavaScript**. There is no build step, no fra
 | 32 | `32-ascii-tree` | Christmas Tree | An ASCII-art Christmas tree you can spin, light up and snow on, with gifts to open |
 | 33 | `33-finger-garden` | Finger Garden | Wave your fingers at the camera and a flower garden grows from your fingertips; open palm plants, fist pauses; realistic butterflies, settings panel; MediaPipe hand tracking with mouse and touch fallback |
 | 34 | `34-light-wall` | Light Wall | A projector-ready neon drawing wall: point one finger at the webcam to draw glowing light in the air; MediaPipe hand gestures with mouse, pen and touch fallback |
+| 35 | `35-frost-window` | Frost Window | Webcam behind a frosted winter window: write with one finger, wipe with your palm, drips run and the frost returns; MediaPipe hand gestures with mouse and touch fallback |
+| 36 | `36-hologram-cube` | Hologram Cube | Two-hand 3D hologram: an L with the left hand opens a wireframe cube, the right hand dissolves and rebuilds 22,000-particle creations; Three.js + MediaPipe, mouse fallback |
 
 ## Project structure
 

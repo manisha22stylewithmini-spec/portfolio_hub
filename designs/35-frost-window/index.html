@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Frost Window — write on a frozen window</title>
+<meta name="description" content="Your webcam behind a frosted winter window. Write with one finger or wipe with your palm to clear the fog, and watch it slowly frost over again. Hand tracking runs in your browser.">
+<meta name="theme-color" content="#cfd8e3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Fraunces:ital,opsz,wght@1,9..144,300&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ui:rgba(255,255,255,.22);--line:rgba(255,255,255,.35);--ink:#1f2a36}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#20262e}
+body{font-family:'DM Sans',system-ui,sans-serif;color:#fff}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
+#vid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.bar{position:fixed;z-index:5;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:7px;border-radius:20px;background:rgba(30,40,52,.38);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none;transition:opacity .4s}
+.bar::-webkit-scrollbar{display:none}
+.bar.off{opacity:0;pointer-events:none}
+.seg{display:flex;padding:3px;border-radius:13px;background:rgba(255,255,255,.1);flex:none}
+.seg button,.ib{all:unset;cursor:pointer;padding:7px 11px;border-radius:10px;font-size:13px;color:rgba(255,255,255,.75);white-space:nowrap;transition:background .2s,color .2s;flex:none}
+.seg button[aria-pressed=true],.ib[aria-pressed=true]{background:rgba(255,255,255,.9);color:var(--ink)}
+.seg button:hover,.ib:hover{color:#fff}
+.seg button[aria-pressed=true]:hover,.ib[aria-pressed=true]:hover{color:var(--ink)}
+.seg button:focus-visible,.ib:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.sep{width:1px;height:24px;background:rgba(255,255,255,.22);margin:0 3px;flex:none}
+.size{display:flex;align-items:center;gap:7px;font-size:12px;color:rgba(255,255,255,.75);flex:none;padding:0 4px}
+.size input{width:80px;accent-color:#fff}
+.hint{position:fixed;z-index:5;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 16px;border-radius:99px;background:rgba(30,40,52,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:13px;white-space:nowrap;transition:opacity .6s;pointer-events:none}
+.hint.off{opacity:0}
+.gate{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:24px;transition:opacity .8s}
+.gate.off{opacity:0;pointer-events:none}
+.card{max-width:460px;text-align:center;color:#26323f}
+.card h1{font:300 italic clamp(52px,9vw,92px)/1 'Fraunces',Georgia,serif;letter-spacing:-.02em;color:#fff;text-shadow:0 2px 30px rgba(40,60,90,.35);margin-bottom:14px}
+.card p{font-size:15.5px;line-height:1.65;color:#2e3b49;margin:0 auto 24px;max-width:38ch}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row button{all:unset;cursor:pointer;padding:12px 22px;border-radius:99px;font-weight:500;font-size:14.5px;border:1px solid rgba(38,50,63,.28);color:#26323f;background:rgba(255,255,255,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:transform .15s,background .2s}
+.row button.p{background:#26323f;border-color:#26323f;color:#fff}
+.row button:not(.p):hover{background:rgba(255,255,255,.6)}
+.row button:active{transform:scale(.96)}
+.row button:focus-visible{outline:2px solid #26323f;outline-offset:3px}
+.how{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:24px;font-size:13px;color:#3c4a59}
+.how b{color:#1f2a36;font-weight:700}
+.note{margin-top:14px;font-size:12px;color:#55636f}
+#err{margin-top:12px;font-size:13px;color:#a32d2d;min-height:1em}
+@media (max-width:640px){.size input{width:58px}.seg button,.ib{padding:7px 8px}}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted></video>
+<canvas id="cv" aria-label="Frosted window"></canvas>
+<div class="hint off" id="hint"></div>
+
+<div class="bar off" id="bar" role="toolbar" aria-label="Window tools">
+  <div class="seg" id="segBrush"><button data-v="finger" aria-pressed="true">☝️ Finger</button><button data-v="palm" aria-pressed="false">🖐 Palm</button></div>
+  <label class="size">Size <input type="range" id="size" min="8" max="40" value="16" aria-label="Finger size"></label>
+  <span class="sep"></span>
+  <div class="seg" id="segFog" aria-label="Fog returns"><button data-v="0" aria-pressed="false">Stay clear</button><button data-v="1" aria-pressed="true">Slow fog</button><button data-v="2" aria-pressed="false">Fast fog</button></div>
+  <span class="sep"></span>
+  <button class="ib" id="snow" aria-pressed="true">❄ Snow</button>
+  <button class="ib" id="breathe" title="Fog it all again (B)">🌬 Breathe</button>
+  <button class="ib" id="save" title="Save a photo (S)">Save photo</button>
+</div>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <h1>Frost Window</h1>
+    <p>Your camera, behind a frozen winter window. Write on the glass with one finger, wipe it with your palm, and watch the frost creep back.</p>
+    <div class="row"><button class="p" id="goCam">Start camera</button><button id="goTouch">Use mouse or touch</button></div>
+    <div id="err" role="status"></div>
+    <div class="how"><span>☝️ <b>One finger</b> writes</span><span>🖐 <b>Open palm</b> wipes</span><span>✊ <b>Fist</b> rests</span></div>
+    <div class="note">Hand tracking runs in your browser. Your camera never leaves this page.</div>
+  </div>
+</div>
+
+<script type="module">
+const $=id=>document.getElementById(id);
+const cv=$('cv'),X=cv.getContext('2d'),vid=$('vid');
+const fogC=document.createElement('canvas'),F=fogC.getContext('2d');
+const maskC=document.createElement('canvas'),M=maskC.getContext('2d');
+const frostC=document.createElement('canvas'),bokehC=document.createElement('canvas'),tinyC=document.createElement('canvas'),T=tinyC.getContext('2d');
+const HAS_FILTER='filter' in CanvasRenderingContext2D.prototype&&!/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+const Q=.5; // fog + mask resolution
+let W=0,H=0,DPR=1,FW=0,FH=0,mode='idle',hl=null,lastVT=-1;
+let brush='finger',size=16,fogRate=1,snowOn=true,breathe=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const hands=new Map(),ptrs=new Map(),drips=[],sparks=[],snow=[];
+
+/* soft brush sprite */
+const BR=document.createElement('canvas');BR.width=BR.height=128;{const g=BR.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(0,0,0,1)');r.addColorStop(.62,'rgba(0,0,0,.96)');r.addColorStop(.85,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128)}
+
+/* ---------- textures ---------- */
+function crystal(g,x,y,r,a){g.save();g.translate(x,y);g.rotate(rnd(0,1));g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=Math.max(.6,r*.07);g.lineCap='round';
+ for(let i=0;i<6;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-r);for(const t of[.45,.72]){g.moveTo(0,-r*t);g.lineTo(-r*.22,-r*(t+.18));g.moveTo(0,-r*t);g.lineTo(r*.22,-r*(t+.18))}g.stroke()}g.restore()}
+function needle(g,x,y,ang,len,d){if(d>3||len<3)return;const ex=x+Math.cos(ang)*len,ey=y+Math.sin(ang)*len;g.beginPath();g.moveTo(x,y);g.lineTo(ex,ey);g.stroke();
+ const n=d<1?4:2;for(let i=1;i<=n;i++){const t=i/(n+1),bx=x+(ex-x)*t,by=y+(ey-y)*t;needle(g,bx,by,ang+(i%2?.55:-.55)+rnd(-.15,.15),len*rnd(.25,.42),d+1)}}
+function buildFrost(){frostC.width=FW;frostC.height=FH;const g=frostC.getContext('2d'),k=FH/450;
+ const im=g.createImageData(FW,FH),d=im.data;for(let i=0;i<d.length;i+=4){const v=Math.random();if(v>.93){d[i]=d[i+1]=d[i+2]=255;d[i+3]=v>.985?150:70}}g.putImageData(im,0,0);
+ g.strokeStyle='rgba(255,255,255,.42)';g.lineWidth=.8;
+ for(let x=-10;x<FW+10;x+=rnd(5,11)){needle(g,x,0,Math.PI/2+rnd(-.5,.5),rnd(16,70)*k,0);needle(g,x+3,FH,-Math.PI/2+rnd(-.5,.5),rnd(16,75)*k,0)}
+ for(let y=0;y<FH;y+=rnd(10,22)){needle(g,0,y,rnd(-.5,.5),rnd(10,40)*k,1);needle(g,FW,y,Math.PI+rnd(-.5,.5),rnd(10,40)*k,1)}
+ for(let i=0;i<FW*FH/2600;i++)crystal(g,rnd(0,FW),rnd(0,FH),rnd(2.5,12)*k,rnd(.35,.85));
+ g.fillStyle='#fff';for(let i=0;i<FW*FH/500;i++){g.globalAlpha=rnd(.3,.9);g.beginPath();g.arc(rnd(0,FW),rnd(0,FH),rnd(.4,1.4)*k,0,7);g.fill()}g.globalAlpha=1}
+function buildBokeh(){const w=Math.ceil(W*.5),h=Math.ceil(H*.5);bokehC.width=w;bokehC.height=h;const g=bokehC.getContext('2d');
+ const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#3a2228');bg.addColorStop(.6,'#4d302a');bg.addColorStop(1,'#2a1c20');g.fillStyle=bg;g.fillRect(0,0,w,h);
+ const glow=g.createRadialGradient(w*.55,h*.55,0,w*.55,h*.55,w*.6);glow.addColorStop(0,'rgba(255,190,140,.35)');glow.addColorStop(1,'rgba(255,190,140,0)');g.fillStyle=glow;g.fillRect(0,0,w,h);
+ g.globalCompositeOperation='lighter';
+ const blob=(x,y,r,c,al)=>{const b=g.createRadialGradient(x,y,0,x,y,r);b.addColorStop(0,`rgba(${c},${al})`);b.addColorStop(.4,`rgba(${c},${al*.5})`);b.addColorStop(1,`rgba(${c},0)`);g.fillStyle=b;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ const pal=()=>{const q=Math.random();return q<.55?[255,206,130]:q<.75?[255,140,170]:q<.88?[255,110,90]:[160,210,255]};
+ for(let i=0;i<w*h/2800;i++)blob(rnd(0,w),rnd(0,h),rnd(8,34)*(w/700),pal(),rnd(.14,.38));
+ for(let s=0;s<6;s++){const y0=h*rnd(.04,.8),sag=h*rnd(.05,.18);
+  for(let i=0;i<=26;i++){const t=i/26,x=t*w*1.1-w*.05,y=y0+Math.sin(t*Math.PI)*sag+rnd(-4,4),r=rnd(3,16)*(w/700),c=pal();
+   const b=g.createRadialGradient(x,y,0,x,y,r*2.2);b.addColorStop(0,`rgba(${c},.9)`);b.addColorStop(.35,`rgba(${c},.45)`);b.addColorStop(1,`rgba(${c},0)`);g.fillStyle=b;g.beginPath();g.arc(x,y,r*2.2,0,7);g.fill()}}
+ g.globalCompositeOperation='source-over';
+ const v=g.createRadialGradient(w/2,h/2,w*.2,w/2,h/2,w*.75);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=v;g.fillRect(0,0,w,h)}
+
+function resize(){DPR=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;X.setTransform(DPR,0,0,DPR,0,0);
+ const old=FW?maskC:null,ow=FW,oh=FH;FW=Math.ceil(W*Q);FH=Math.ceil(H*Q);fogC.width=FW;fogC.height=FH;
+ const keep=document.createElement('canvas');if(old){keep.width=ow;keep.height=oh;keep.getContext('2d').drawImage(old,0,0)}
+ maskC.width=FW;maskC.height=FH;if(old)M.drawImage(keep,0,0,FW,FH);
+ tinyC.width=Math.max(8,FW/10|0);tinyC.height=Math.max(8,FH/10|0);buildFrost();buildBokeh();
+ snow.length=0;for(let i=0;i<Math.round(W*H/12000);i++)snow.push({x:rnd(0,W),y:rnd(0,H),r:rnd(.7,2.3),v:rnd(14,42),ph:rnd(0,6)})}
+addEventListener('resize',resize);resize();
+
+/* ---------- clearing the glass ---------- */
+function stamp(x,y,r){const s=r*2*Q;M.globalCompositeOperation='source-over';M.drawImage(BR,x*Q-s/2,y*Q-s/2,s,s)}
+function wipe(a,b,r,drip=.03){const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(d/(r*.22)));
+ for(let i=1;i<=n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;stamp(x,y,r);if(Math.random()<drip/n*3&&drips.length<60)drips.push({x:x+rnd(-r*.4,r*.4),y:y+r*.55,v:rnd(10,26),r:rnd(1.6,3.2),go:rnd(40,260),pause:0})}
+ if(Math.random()<.9){for(let k=0;k<2;k++)sparks.push({x:b[0]+rnd(-r,r),y:b[1]+rnd(-r,r),t:performance.now(),s:rnd(1.5,3.6),vx:rnd(-8,8),vy:rnd(-16,4)})}}
+let fogT=0;function refog(dt){
+ if(breathe>0){breathe-=dt;M.globalCompositeOperation='destination-out';M.fillStyle=`rgba(0,0,0,${Math.min(1,dt*4)})`;M.fillRect(0,0,FW,FH);return}
+ if(!fogRate)return;fogT+=dt;if(fogT<.12)return;const rate=fogRate===1?.17:.5,a=1-Math.exp(-rate*fogT);fogT=0;
+ M.globalCompositeOperation='destination-out';M.fillStyle=`rgba(0,0,0,${a})`;M.fillRect(0,0,FW,FH)}
+function stepDrips(dt){for(let i=drips.length-1;i>=0;i--){const d=drips[i];if(d.pause>0){d.pause-=dt;continue}
+ const dy=d.v*dt;d.y+=dy;d.go-=dy;stamp(d.x,d.y,d.r*1.6);if(Math.random()<dt*.6)d.pause=rnd(.2,1.2);if(d.go<=0||d.y>H)drips.splice(i,1)}}
+
+/* ---------- drawing ---------- */
+function cover(w,h){const vw=vid.videoWidth||640,vh=vid.videoHeight||480,s=Math.max(w/vw,h/vh);return{s,dw:vw*s,dh:vh*s,ox:(w-vw*s)/2,oy:(h-vh*s)/2}}
+function drawSource(g,w,h){if(mode==='cam'&&vid.readyState>=2){const c=cover(w,h);g.save();g.translate(w,0);g.scale(-1,1);g.drawImage(vid,c.ox,c.oy,c.dw,c.dh);g.restore()}else g.drawImage(bokehC,0,0,w,h)}
+function drawFog(){F.globalCompositeOperation='source-over';
+ if(HAS_FILTER){F.filter='blur(10px) saturate(.7) brightness(1.1)';drawSource(F,FW,FH);F.filter='none'}
+ else{drawSource(T,tinyC.width,tinyC.height);F.imageSmoothingEnabled=true;F.imageSmoothingQuality='high';F.drawImage(tinyC,0,0,FW,FH)}
+ F.fillStyle='rgba(226,234,244,.5)';F.fillRect(0,0,FW,FH);F.drawImage(frostC,0,0);
+ F.globalCompositeOperation='destination-out';F.drawImage(maskC,0,0);F.globalCompositeOperation='source-over';X.drawImage(fogC,0,0,W,H)}
+function star(x,y,s,a){X.globalAlpha=a;X.beginPath();for(let i=0;i<8;i++){const t=i*Math.PI/4,r=i%2?s*.3:s;X.lineTo(x+Math.cos(t)*r,y+Math.sin(t)*r)}X.closePath();X.fill()}
+function drawFx(now,dt){
+ X.fillStyle='#fff';X.shadowColor='#fff';X.shadowBlur=6;
+ for(let i=sparks.length-1;i>=0;i--){const p=sparks[i],a=(now-p.t)/700;if(a>1){sparks.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;star(p.x,p.y,p.s*Math.sin(a*Math.PI),1-a*.6)}
+ X.shadowBlur=0;X.globalAlpha=1;
+ for(const d of drips){const g=X.createRadialGradient(d.x-d.r*.3,d.y-d.r*.3,0,d.x,d.y,d.r*1.6);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.45,'rgba(220,235,255,.35)');g.addColorStop(1,'rgba(30,40,60,.25)');X.fillStyle=g;X.beginPath();X.ellipse(d.x,d.y,d.r*1.2,d.r*1.6,0,0,7);X.fill()}
+ if(snowOn){X.fillStyle='#fff';for(const f of snow){f.y+=f.v*dt;f.x+=Math.sin(now/900+f.ph)*f.v*.02;if(f.y>H+4){f.y=-4;f.x=rnd(0,W)}X.globalAlpha=.75;X.beginPath();X.arc(f.x,f.y,f.r,0,7);X.fill()}X.globalAlpha=1}}
+function drawCursors(){X.strokeStyle='rgba(255,255,255,.9)';X.lineWidth=1.5;
+ for(const h of hands.values()){if(!h.seen)continue;X.globalAlpha=h.g==='draw'?.95:.45;X.beginPath();X.arc(h.x,h.y,h.g==='open'?h.pr:size*.55,0,7);X.stroke()}
+ for(const p of ptrs.values()){if(p.type!=='mouse')continue;X.globalAlpha=.8;X.beginPath();X.arc(p.x,p.y,brush==='palm'?size*3.6*.55:size*.55,0,7);X.stroke()}X.globalAlpha=1}
+
+/* ---------- hands ---------- */
+function fingersOf(lm){const d=(a,b)=>Math.hypot(lm[a].x-lm[b].x,lm[a].y-lm[b].y);
+ return{index:d(8,0)>d(6,0)*1.12,middle:d(12,0)>d(10,0)*1.12,ring:d(16,0)>d(14,0)*1.12,pinky:d(20,0)>d(18,0)*1.12}}
+function gestureOf(f){const n=[f.index,f.middle,f.ring,f.pinky].filter(Boolean).length;if(f.index&&!f.middle&&!f.ring&&!f.pinky)return'draw';if(n>=3)return'open';return'rest'}
+function track(now){
+ if(mode!=='cam'||!hl||vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
+ let res;try{res=hl.detectForVideo(vid,now)}catch(e){return}
+ const c=cover(W,H),P=p=>[W-(c.ox+p.x*c.dw),c.oy+p.y*c.dh];for(const h of hands.values())h.seen=false;
+ (res.landmarks||[]).forEach((lm,i)=>{const g=gestureOf(fingersOf(lm)),tip=P(lm[8]),palm=P({x:(lm[0].x+lm[5].x+lm[9].x+lm[13].x+lm[17].x)/5,y:(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5}),pw=Math.hypot(...P(lm[5]).map((v,k)=>v-P(lm[17])[k]));
+  let h=hands.get(i);if(!h){h={g,n:0};hands.set(i,h)}h.seen=true;if(g===h.g)h.n++;else{h.g=g;h.n=0;h.last=null}
+  const act=h.n>=2?h.g:'rest';
+  if(act==='draw'){const p=[h.x===undefined?tip[0]:h.x+(tip[0]-h.x)*.6,h.y===undefined?tip[1]:h.y+(tip[1]-h.y)*.6];wipe(h.last||p,p,size,.025);h.last=p;h.x=p[0];h.y=p[1]}
+  else if(act==='open'){const r=Math.max(30,pw*.75);h.pr=r;const p=palm;wipe(h.lastP||p,p,r,.08);for(const j of[8,12,16,20,4]){const t=P(lm[j]);stamp(t[0],t[1],r*.42)}h.lastP=p;h.x=p[0];h.y=p[1];h.last=null}
+  else{h.last=null;h.lastP=null;h.x=tip[0];h.y=tip[1]}
+  if(act!=='open')h.lastP=null});
+ for(const [k,h] of[...hands])if(!h.seen)hands.delete(k)}
+
+/* ---------- pointer ---------- */
+cv.addEventListener('pointerdown',e=>{if(mode==='idle')return;cv.setPointerCapture(e.pointerId);const p={x:e.clientX,y:e.clientY,down:true,type:e.pointerType,last:[e.clientX,e.clientY]};ptrs.set(e.pointerId,p);const r=brush==='palm'?size*3.6:size;wipe(p.last,p.last,r)});
+cv.addEventListener('pointermove',e=>{let p=ptrs.get(e.pointerId);if(!p){p={type:e.pointerType};ptrs.set(e.pointerId,p)}p.x=e.clientX;p.y=e.clientY;
+ if(p.down&&mode!=='idle'){const r=brush==='palm'?size*3.6:size;for(const c of e.getCoalescedEvents?e.getCoalescedEvents():[e]){const q=[c.clientX,c.clientY];wipe(p.last,q,r,brush==='palm'?.08:.025);p.last=q}}});
+const up=e=>{const p=ptrs.get(e.pointerId);if(!p)return;p.down=false;if(e.pointerType!=='mouse')ptrs.delete(e.pointerId)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',e=>ptrs.delete(e.pointerId));
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;
+ track(now);refog(dt);stepDrips(dt);
+ X.globalCompositeOperation='source-over';drawSource(X,W,H);drawFog();drawFx(now,dt);drawCursors()}
+requestAnimationFrame(frame);
+document.addEventListener('visibilitychange',()=>{last=performance.now()});
+
+/* ---------- UI ---------- */
+function seg(id,fn){const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;[...el.children].forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)})}
+seg('segBrush',v=>brush=v);seg('segFog',v=>fogRate=+v);
+$('size').oninput=e=>size=+e.target.value;
+$('snow').onclick=()=>{snowOn=!snowOn;$('snow').setAttribute('aria-pressed',snowOn)};
+const doBreathe=()=>{breathe=.9;hint('🌬 Fogged up again')};$('breathe').onclick=doBreathe;
+const save=()=>cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='frost-window.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)},'image/png');$('save').onclick=save;
+addEventListener('keydown',e=>{if(mode==='idle'||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();if(k==='b')doBreathe();else if(k==='s')save()});
+let hintT=0;function hint(m){const h=$('hint');h.textContent=m;h.classList.remove('off');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add('off'),4500)}
+function start(m){mode=m;$('gate').classList.add('off');$('bar').classList.remove('off');hint(m==='cam'?'☝️ Write with one finger · 🖐 wipe with your palm':'Drag to write on the glass')}
+$('goTouch').onclick=()=>start('touch');
+$('goCam').onclick=async()=>{const b=$('goCam');b.textContent='Starting…';$('err').textContent='';
+ try{const tv=new URLSearchParams(location.search).get('video');
+  if(tv){vid.src=tv;vid.loop=true;await vid.play()}else{const s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});vid.srcObject=s;await vid.play()}
+  b.textContent='Loading hand tracking…';
+  const mp=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.55,minTrackingConfidence:.5});
+  const lim=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('slow')),ms))]);
+  try{hl=await lim(mp.HandLandmarker.createFromOptions(fs,o('GPU')),8000)}catch(e){hl=await mp.HandLandmarker.createFromOptions(fs,o('CPU'))}
+  start('cam')}
+ catch(e){b.textContent='Start camera';$('err').textContent=e&&e.name==='NotAllowedError'?'Camera permission was denied. You can still write with your mouse or finger.':'Could not start the camera. Try mouse or touch instead.'}};
+
+/* ---------- ?demo: a written window for previews ---------- */
+if(/[?&]demo/.test(location.search)){start('touch');$('hint').classList.add('off');fogRate=0;
+ document.fonts.load('700 80px Caveat').then(()=>{const fs=Math.min(W,H)*.3;M.save();M.globalCompositeOperation='source-over';M.font=`700 ${fs*Q}px Caveat`;M.textAlign='center';M.textBaseline='middle';
+  M.shadowColor='#000';M.shadowBlur=6;M.fillStyle='#000';M.fillText('Love',W*.5*Q,H*.48*Q);M.restore();
+  const R=[[.2,.3,.11],[.25,.36,.08],[.16,.37,.07]];for(const[x,y,r]of R)stamp(x*W,y*H,r*Math.min(W,H)*1.2);
+  for(let i=0;i<14;i++)drips.push({x:W*rnd(.35,.65),y:H*rnd(.52,.6),v:rnd(10,22),r:rnd(1.6,3),go:rnd(30,120),pause:0});
+  for(let i=0;i<40;i++)sparks.push({x:W*rnd(.36,.64),y:H*rnd(.38,.58),t:performance.now()+rnd(0,400),s:rnd(1.5,3.4),vx:0,vy:0})})}
+</script>
+<script src="../_shared/dk.js" defer></script>
+</body>
+</html>
