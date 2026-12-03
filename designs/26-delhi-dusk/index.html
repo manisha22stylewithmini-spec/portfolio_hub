@@ -274,7 +274,11 @@ const MAT={
  path:flat({map:TX.buff,color:'#e8d2bb',roughness:.92},6,2),
  paving:flat({map:TX.tile,color:'#e8c4b0',roughness:.72},6,2),
  road:flat({color:'#24201f',roughness:.72},6,2),
- water:flat({color:'#0a141c',roughness:.06,metalness:.9,envMapIntensity:1.1},6,3)
+ water:flat({color:'#1d3b57',roughness:.06,metalness:.85,envMapIntensity:1.4},6,3),
+ wood:flat({color:'#5a2c18',roughness:.7},3),
+ carpet:flat({color:'#a3152f',roughness:.9},3,3),
+ khadi:flat({color:'#f6f2e8',roughness:.8},3),
+ flagG:flat({color:'#138808',roughness:.8},3)
 };
 
 
@@ -378,6 +382,71 @@ function sculpt(){
  mc.update();mc.position.set(cx,cy,cz);mc.scale.setScalar(h);mc.castShadow=mc.receiveShadow=true;mc.frustumCulled=false;return mc}
 function hedges(k,cx,cz,w,d,h=1.1){for(const z of[cz-d/2,cz+d/2])k.add('hedge',box(w+1,h,1),[cx,h/2,z]);for(const x of[cx-w/2,cx+w/2])k.add('hedge',box(1,h,d),[x,h/2,cz])}
 
+/* ---------- boundaries: every monument gets its own compound wall, corners and gate ---------- */
+// one stretch of wall, drawn along local x with +z facing outwards
+function wallRun(k,L,o){const {h,t,wall,cap,style,niche}=o;if(L<.5)return;
+ if(style==='rail'||style==='white'){const white=style==='white',base=white?'marble':'brick',bar=white?'marble':'dark';
+  k.add(base,box(L,h*.34,t),[0,h*.17,0]);k.add(white?'marble':'cream',box(L,.28,t+.3),[0,h*.34+.1,0]);
+  const step=white?1.5:1.25,n=Math.floor(L/step);for(let i=0;i<=n;i++)k.add(bar,box(white?.3:.13,h*.66,white?.3:.13),[-L/2+i*L/n,h*.67,0]);
+  k.add(bar,box(L,.18,white?.45:.2),[0,h,0]);
+  const m=Math.max(1,Math.round(L/12));for(let i=0;i<=m;i++){const x=-L/2+i*L/m;k.add(base,box(1.1,h+.5,1.1),[x,(h+.5)/2,0]);k.add(white?'marble':'cream',box(1.4,.35,1.4),[x,h+.65,0]);k.add(white?'marble':'cream',new THREE.SphereGeometry(.36,12,8),[x,h+1.15,0])}
+  return}
+ k.add(wall,box(L,h,t),[0,h/2,0]);k.add('redDk',box(L,.6,t+.5),[0,.3,0]);k.add(cap,box(L,.4,t+.45),[0,h+.2,0]);
+ if(style==='posts'){const n=Math.max(1,Math.round(L/6));for(let i=0;i<=n;i++){const x=-L/2+i*L/n;k.add(cap,box(1,1.1,t+.2),[x,h+.9,0]);k.add(cap,dome(.55,.8,16),[x,h+1.4,0])}}
+ else{const n=Math.floor(L/3.2);for(let i=0;i<n;i++){const x=-L/2+(i+.5)*L/n;k.add(wall,box(1.6,1.3,t*.7),[x,h+1,0]);k.add(wall,new THREE.CylinderGeometry(0,.9,.6,4),[x,h+1.9,0],[0,Math.PI/4,0],[1,1,.55])}}
+ if(niche){const n=Math.floor(L/7);for(let i=0;i<n;i++){const x=-L/2+(i+.5)*L/n;for(const f of[0,Math.PI])k.at([x,.8,0],f,()=>k.at([0,0,t/2+.02],0,()=>archPanel(k,2.6,h*.68,{frame:cap,fw:.16,depth:.1})))}}}
+function cornerTower(k,x,z,o){const {h,wall,corner}=o;k.at([x,0,z],0,()=>{
+ if(corner==='bastion'){const r=o.cr||5;k.add(wall,cyl(r,r*1.14,h+3,16),[0,(h+3)/2,0]);k.add(o.cap,cyl(r+.5,r+.5,.5,16),[0,h+3.2,0]);
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;k.add(wall,box(1.4,1.4,.8),[Math.sin(a)*r,h+4,Math.cos(a)*r],[0,a,0])}
+  k.at([0,h+3.4,0],0,()=>chhatri(k,r*1.15,o.cd||'redLt','red',8))}
+ else if(corner==='gold'){k.add('marble',box(4,h+2.6,4),[0,(h+2.6)/2,0]);k.add('marble',box(4.5,.4,4.5),[0,h+2.8,0]);k.add('gold',onion(1.7,3.4,24),[0,h+3,0]);k.add('gold',finial(1.6),[0,h+6.3,0])}
+ else if(corner==='saffron'){k.add('cream',box(3.2,h+2,3.2),[0,(h+2)/2,0]);k.add('saffron',lathe([[1.7,0],[1.4,1.6],[.7,3.2],[0,4]],8),[0,h+2,0]);k.add('gold',finial(1.2),[0,h+5.9,0])}
+ else{k.add(o.post||'cream',box(2.4,h+1.8,2.4),[0,(h+1.8)/2,0]);k.add('cream',box(2.9,.4,2.9),[0,h+2,0]);k.add('cream',new THREE.SphereGeometry(.9,16,12),[0,h+2.9,0])}})}
+// a tall Mughal gateway: red stone, pointed arch outlined in marble, chhatris on top
+function gateway(k,W,H,o){const d=o.gd||5,s=new THREE.Shape();[[-W/2,0],[W/2,0],[W/2,H],[-W/2,H]].forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));
+ const aw=W*.46,ah=H*.74;s.holes.push(holeOf(aw,ah,true,0,0,.04));
+ k.add(o.gw||'red',new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:12}),[0,0,-d/2]);
+ for(const f of[0,Math.PI])k.at([0,0,0],f,()=>k.at([0,0,d/2+.03],0,()=>{archPanel(k,aw,ah,{frame:'marble',recess:null,fw:.45});
+  for(const x of[-W*.37,W*.37])for(const y of[H*.1,H*.52])k.at([x,y,0],0,()=>archPanel(k,W*.13,H*.3,{frame:'marble',fw:.2}));k.add('marble',box(W*.62,.3,.2),[0,H*.9,.1])}));
+ k.add('marble',box(W+.6,.5,d+.6),[0,H+.25,0]);for(let x=-W/2+1;x<W/2;x+=2.4)k.add(o.gw||'red',box(1.2,1.2,.8),[x,H+1.1,d/2-.4]);
+ for(const x of[-W*.38,W*.38])k.at([x,H+.4,0],0,()=>chhatri(k,Math.min(4.6,W*.18),'marble','red'));
+ if(o.dome){k.add('red',cyl(W*.17,W*.18,2,16),[0,H+1.4,0]);k.add('marble',dome(W*.17,W*.17,32),[0,H+2.4,0]);k.add('gold',finial(2.2),[0,H+2.2+W*.17,0])}}
+// two pillars with open iron gates
+function pillarGate(k,W,h,white){const m=white?'marble':'brick',c=white?'marble':'cream';
+ for(const s of[-1,1]){k.add(m,box(2.4,h+3,2.4),[s*W/2,(h+3)/2,0]);k.add(c,box(3,.5,3),[s*W/2,h+3.2,0]);k.add(c,new THREE.SphereGeometry(.9,16,12),[s*W/2,h+4.2,0]);
+  k.at([s*(W/2-1.2),0,0],s*1.15,()=>{const lw=W/2-1.4;for(let i=0;i<=8;i++)k.add('dark',box(.14,h+1,.14),[-s*i*lw/8,(h+1)/2,0]);for(const y of[.5,h+.7])k.add('dark',box(lw,.16,.16),[-s*lw/2,y,0])})}}
+// ornate welcome arch with a lettered board, for the gurdwara
+function welcomeGate(k,W){const r=W/2;
+ for(const s of[-1,1]){k.add('wood',box(2.2,8,2.2),[s*r,4,0]);k.add('gold',box(2.6,.5,2.6),[s*r,.5,0]);k.add('gold',box(2.6,.5,2.6),[s*r,8.2,0]);k.add('gold',onion(1,2,20),[s*r,8.4,0]);k.add('gold',finial(1.2),[s*r,10.3,0]);
+  for(const y of[2.4,4.4,6.4])k.add('gold',new THREE.SphereGeometry(.36,10,8),[s*r,y,1.2])}
+ const arch=(rr,tube,mat,z)=>k.add(mat,new THREE.TorusGeometry(rr,tube,10,64,Math.PI),[0,7.6,z],[0,0,0],[1,.78,1]);
+ arch(r,.9,'wood',0);arch(r+1,.2,'gold',0);arch(r-1,.22,'gold',0);
+ for(let i=0;i<=22;i++){const a=i/22*Math.PI,x=Math.cos(a)*(r+1.7),y=7.6+Math.sin(a)*(r+1.7)*.78;k.add('gold',new THREE.CylinderGeometry(0,.28,1.3,8),[x,y,0],[0,0,a-Math.PI/2])}
+ k.add('wood',box(W-2,.5,.8),[0,7.8,0]);
+ const t=boardTex(),m=new THREE.MeshStandardMaterial({map:t,emissive:new THREE.Color('#ffffff'),emissiveMap:t,emissiveIntensity:.35,roughness:.5,transparent:true});
+ const sh=new THREE.Shape();sh.moveTo(-r+1.2,0);sh.lineTo(r-1.2,0);sh.absellipse(0,0,r-1.2,(r-1.2)*.76,0,Math.PI,false);
+ const bg=new THREE.ShapeGeometry(sh,40),p=bg.attributes.position,uv=bg.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+r-1.2)/(2*r-2.4),p.getY(i)/((r-1.2)*.76));
+ for(const f of[0,Math.PI]){const mesh=new THREE.Mesh(bg,m);const g=new THREE.Group();const q=new THREE.Vector3(),rt=new THREE.Quaternion(),sc=new THREE.Vector3();
+  k.M.clone().multiply(new THREE.Matrix4().makeTranslation(0,8,0)).multiply(new THREE.Matrix4().makeRotationY(f)).multiply(new THREE.Matrix4().makeTranslation(0,0,.3)).decompose(q,rt,sc);mesh.position.copy(q);mesh.quaternion.copy(rt);XTRA.push(mesh)}
+ k.add('carpet',box(W*.5,.1,14),[0,.1,5])}
+function boardTex(){const c=document.createElement('canvas');c.width=1024;c.height=400;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,0,400);gr.addColorStop(0,'#f0cd72');gr.addColorStop(1,'#c8932f');g.fillStyle=gr;g.fillRect(0,0,1024,400);
+ g.fillStyle='#4a1d10';g.textAlign='center';g.textBaseline='middle';
+ g.font='700 74px "Gurmukhi MN","Mukta Mahee",sans-serif';g.fillText('ਜੀ ਆਇਆਂ ਨੂੰ',512,150);
+ g.font='700 66px Georgia,serif';g.fillText('WELCOME',512,246);
+ g.font='600 46px "Gurmukhi MN",Georgia,serif';g.fillText('ਗੁਰਦੁਆਰਾ ਬੰਗਲਾ ਸਾਹਿਬ  ·  Bangla Sahib',512,335);return tex(c)}
+/* a full rectangular compound: four sides, corners, and a gate in the front side */
+function enclosure(k,o){if(HERO)return;
+ const p=Object.assign({h:5,t:1.4,wall:'red',cap:'redLt',style:'merlon',niche:true,corner:'bastion',gate:'mughal',gw_:18,gx:0,gh:13,skip:[]},o),{x0,x1,z0,z1}=p;
+ const run=(side,a,b,fixed)=>{const L=b-a,mid=(a+b)/2,pos={front:[mid,0,fixed],back:[mid,0,fixed],left:[fixed,0,mid],right:[fixed,0,mid]}[side],ry={front:0,back:Math.PI,left:-Math.PI/2,right:Math.PI/2}[side];k.at(pos,ry,()=>wallRun(k,L,p))};
+ if(!p.skip.includes('front')){if(p.gate){run('front',x0,p.gx-p.gw_/2,z1);run('front',p.gx+p.gw_/2,x1,z1);
+   k.at([p.gx,0,z1],0,()=>{if(p.gate==='mughal')gateway(k,p.gw_,p.gh,p);else if(p.gate==='welcome')welcomeGate(k,p.gw_);else pillarGate(k,p.gw_,p.h,p.style==='white')})}
+  else run('front',x0,x1,z1)}
+ if(!p.skip.includes('back'))run('back',x0,x1,z0);
+ if(!p.skip.includes('left'))run('left',z0,z1,x0);
+ if(!p.skip.includes('right'))run('right',z0,z1,x1);
+ if(p.corner)for(const[x,z]of p.corners||[[x0,z0],[x1,z0],[x0,z1],[x1,z1]])cornerTower(k,x,z,p)}
+
 /* ---------- landmarks (local, front faces +z) ---------- */
 function qutub(k){
  const R=y=>7.15-.077*y,S=[[0,29.5,'mix','red',24],[29.5,44.8,'round','red',20],[44.8,56.6,'star','red',20],[56.6,64.2,'plain','marble',20],[64.2,70.6,'round','redLt',16]];
@@ -399,9 +468,8 @@ function qutub(k){
   k.at([0,0,1.32],0,()=>archPanel(k,7,15.6,{frame:'redLt',recess:null,fw:.6}));
   for(let i=0;i<9;i++)for(const z of[-12,-20])k.add('buffDk',cyl(.45,.5,6,10),[-18+i*4.5,3,z]);
   k.add('buffDk',box(40,.8,10),[0,6.4,-16])});
- // enclosure walls like the reference
- if(!HERO){k.add('red',box(150,7,2),[0,3.5,-62]);k.add('red',box(2,7,90),[-74,3.5,-17]);k.add('red',box(2,7,90),[74,3.5,-17]);
- for(let x=-70;x<=70;x+=7)k.at([x,1,-60.95],0,()=>archPanel(k,3,4.4,{frame:'redLt',fw:.2}))}
+ // complete boundary with arched walls, corner bastions and the Alai Darwaza gate
+ enclosure(k,{x0:-76,x1:76,z0:-62,z1:80,h:7,t:2,gx:-44,gw_:22,gh:15,dome:true,cr:4.6});
  k.add('path',plane(160,140),[0,.02,10]);k.add('paving',plane(34,60),[0,.05,30]);k.add('paving',plane(22,22),[0,.05,0]);
  for(const x of[-46,46])for(const z of[16,56])k.add('lawn',plane(52,30),[x,.04,z]);
  for(let i=0;i<14;i++)LAMPS.push([Math.sin(i/14*Math.PI*2)*30,Math.cos(i/14*Math.PI*2)*30,4.5]);
@@ -428,7 +496,8 @@ function purana(k){
   k.add('red',box(34,20,14),[0,10,2]);k.at([0,0,9.05],0,()=>{k.add('red',box(14,17,.6),[0,8.5,0]);k.at([0,0,.3],0,()=>archPanel(k,7,12.5,{frame:'marble',fw:.4}))});
   for(const x of[-17.5,17.5]){k.add('red',cyl(4.6,5.2,24,16),[x,12,6]);k.at([x,24,6],0,()=>chhatri(k,6,'weather','red'))}
   for(let i=-2;i<=2;i++)k.at([i*5,20,6],0,()=>chhatri(k,3.2,'redLt','red'))});
- k.add('lawn',plane(180,150),[0,.03,0]);
+ enclosure(k,{x0:-100,x1:120,z0:-77,z1:98,h:10,t:3,skip:['back'],gx:10,gw_:28,gh:17,cr:7,dome:true,cd:'weather',corners:[[-100,98],[120,98],[-100,10],[120,10]]});
+ k.add('lawn',plane(220,178),[10,.03,9]);
  for(let i=0;i<8;i++)LAMPS.push([Math.sin(i/8*Math.PI*2+.4)*24,Math.cos(i/8*Math.PI*2+.4)*24,3.5]);
  PEOPLE.push([-32,-14,-15,16,8],[15,-14,32,16,8]);
 }
@@ -454,7 +523,9 @@ function humayun(k){
  for(let i=0;i<16;i+=2)k.at([0,30,0],i*Math.PI/8,()=>k.at([0,0,11.8],0,()=>archPanel(k,2.6,5,{fw:.2})));
  k.add('marble',dome(12.7,17.5,72),[0,38.5,0]);k.add('red',cyl(12.75,12.75,.5,72),[0,39.2,0]);
  k.add('marble',cyl(1.4,2.3,1.2,16),[0,55.8,0]);k.add('gold',finial(6.5),[0,56.3,0]);
- // charbagh garden + pool in front
+ // charbagh garden + pool in front, inside the garden wall with its great gate
+ enclosure(k,{x0:-80,x1:80,z0:-64,z1:202,h:7,t:2,wall:'buffDk',cap:'red',gx:0,gw_:28,gh:19,dome:true,cr:4.4});
+ if(!HERO)k.add('lawn',plane(158,264),[0,.012,69]);
  k.add('path',plane(140,140),[0,.02,105]);
  for(const x of[-37,37])for(const z of[78,135])k.add('lawn',plane(60,48),[x,.04,z]);
  k.add('water',plane(3,96),[0,.07,96]);k.add('water',plane(130,3),[0,.07,106]);
@@ -483,6 +554,8 @@ function redfort(k){
  k.add('dark',cyl(.16,.22,20,8),[0,35,4]);
  for(const [x0,x1] of[[-125,-14],[14,125]])k.add('water',plane(x1-x0,12),[(x0+x1)/2,.05,28]);
  k.add('path',plane(28,30),[0,.03,30]);k.add('lawn',plane(260,40),[0,.03,54]);
+ enclosure(k,{x0:-122,x1:122,z0:-112,z1:0,h:14,t:4,skip:['front'],niche:true,cr:7.4,corners:[[-122,-112],[122,-112],[-122,-56],[122,-56]]});
+ enclosure(k,{x0:-130,x1:130,z0:0,z1:78,h:2.6,t:1.2,skip:['back','left','right'],gx:0,gw_:32,gate:'pillar',style:'merlon',niche:false,corner:'pillar',post:'red',corners:[[-130,78],[130,78],[-17,78],[17,78]]});
  for(let x=-110;x<=110;x+=22)LAMPS.push([x,38,4]);
  PEOPLE.push([-12,24,12,44,12],[-120,36,120,42,20]);
 }
@@ -494,7 +567,7 @@ function indiagate(k){
   archPanel(k,9.2,21,{frame:'buffDk',recess:null,pointed:false,fw:.8});
   for(const x of[-9.4,9.4]){k.add('buffDk',box(5.6,.5,.4),[x,9,.2]);k.add('buffDk',box(5.6,.5,.4),[x,18.6,.2]);k.add('buffDk',box(4.4,6,.22),[x,13.6,.1]);
    k.add('buffDk',cyl(1.7,1.7,.3,32),[x,24.4,.14],[Math.PI/2,0,0])}
-  k.add('buffDk',box(26,.4,.3),[0,15,.15])}));
+  for(const x of[-9.3,9.3])k.add('buffDk',box(7.4,.4,.3),[x,15,.15])}));
  for(const sx of[-1,1])k.at([sx*13.01,2.4,0],sx*Math.PI/2,()=>archPanel(k,4.6,11.5,{pointed:false,frame:'buffDk',fw:.4}));
  k.add('buffDk',box(27,.7,10.7),[0,31.7,0]);k.add('buff',box(29,1.2,11.8),[0,32.6,0]);
  k.add('buff',box(22.4,5.4,8.6),[0,35.9,0]);k.add('buffDk',box(23,.6,9.2),[0,38.9,0]);k.add('buff',box(15.6,2.2,6.2),[0,40.3,0]);
@@ -502,7 +575,14 @@ function indiagate(k){
  k.add('buff',new THREE.SphereGeometry(4.8,40,12,0,Math.PI*2,0,Math.PI/2),[0,41.4,0],[0,0,0],[1,.4,1]);
  if(!HERO)k.at([0,0,-150],0,()=>{k.add('buff',box(15,1.4,15),[0,.7,0]);for(const[x,z]of[[-4.6,-4.6],[4.6,-4.6],[-4.6,4.6],[4.6,4.6]])k.add('buff',box(1.5,12,1.5),[x,7.4,z]);
   k.add('buff',box(12.6,1.6,12.6),[0,14.2,0]);k.add('buff',dome(4.6,5.6,40),[0,15,0]);k.add('gold',finial(2.4),[0,20.5,0])});
- k.add('road',plane(110,70),[0,.03,0]);k.add('road',plane(30,900),[0,.03,480]);k.add('path',plane(14,150),[0,.03,-80]);
+ k.add('road',plane(30,884),[0,.03,488]);k.add('path',plane(14,106),[0,.045,-100]);
+ k.add('paving',new THREE.CircleGeometry(48,72).rotateX(-Math.PI/2),[0,.06,0]);
+ if(!HERO){const ringOf=(cx,cz,r,n,gap)=>{const P=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;P.push([cx+Math.sin(a)*r,cz+Math.cos(a)*r])}
+   P.forEach(([x,z],i)=>{if(Math.abs(x-cx)<gap)return;k.add('dark',cyl(.36,.5,1.7,10),[x,.85,z]);k.add('dark',new THREE.SphereGeometry(.45,10,8),[x,1.85,z]);
+    const[x2,z2]=P[(i+1)%n];if(Math.abs(x2-cx)<gap)return;const dx=x2-x,dz=z2-z;k.add('dark',box(Math.hypot(dx,dz),.14,.14),[(x+x2)/2,1.25,(z+z2)/2],[0,Math.atan2(-dz,dx),0])})};
+  ringOf(0,0,46,64,8);ringOf(0,-150,17,28,5);
+  for(const sx of[-1,1])for(const[x,z]of[[19,20],[24,16],[19,-20],[24,-16]]){k.add('steel',cyl(.16,.2,11,8),[sx*x,5.5,z]);['saffron','khadi','flagG'].forEach((m,i)=>k.add(m,box(3.2,.7,.08),[sx*x+sx*1.7,10.6-i*.7,z]))}
+  for(let i=0;i<8;i++){const a=(i+.5)/8*Math.PI*2;k.add('lawn',new THREE.CircleGeometry(5,24).rotateX(-Math.PI/2),[Math.sin(a)*58,.08,Math.cos(a)*58]);k.add('hedge',new THREE.TorusGeometry(5.3,.55,8,32),[Math.sin(a)*58,.5,Math.cos(a)*58],[Math.PI/2,0,0])}}
  for(const sx of[-1,1]){k.add('lawn',plane(64,820),[sx*58,.04,500]);k.add('water',plane(7,780),[sx*24,.07,500])}
  for(let z=40;z<900;z+=30)for(const x of[-17,17])LAMPS.push([x,z,5]);
  for(const x of[-30,-18,18,30])LAMPS.push([x,18,5]);
@@ -560,7 +640,8 @@ function hanuman(k){
  const tail=new THREE.CatmullRomCurve3([[2.6,12,-2.4],[5.4,17,-3.4],[6.5,24,-3.9],[6.2,31,-3.7],[4,36.4,-3.1],[.6,38.4,-2.4],[-2.1,37,-1.9],[-2.3,35.3,-1.6]].map(q=>V([q[0],Y(q[1]),q[2]])));
  k.add('skin',taper(new THREE.TubeGeometry(tail,120,1,18,false),tail,120,18,t=>1-.5*t));
  k.add('skin',new THREE.SphereGeometry(.62,14,10),tail.getPointAt(1).toArray());
- if(!HERO)metro(k);
+ enclosure(k,{x0:-32,x1:32,z0:-36,z1:23,h:4,t:1.2,wall:'cream',cap:'red',style:'posts',gx:0,gw_:16,gh:9,gw:'saffron',gd:3,corner:'saffron'});
+ if(!HERO){k.add('paving',plane(64,59),[0,.05,-6.5]);metro(k)}
 }
 function metro(k){
  const Z=34,L=860,D=13,SX=-150,SL=96;
@@ -599,13 +680,14 @@ function bangla(k){
  k.add('saffron',new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(0,-2.6),new THREE.Vector2(4.6,-1.2)])),[-37.7,46,22]);
  // sarovar
  if(!HERO){k.add('marble',box(70,.6,2),[0,.3,26]);k.add('marble',box(70,.6,2),[0,.3,82]);k.add('marble',box(2,.6,58),[-35,.3,54]);k.add('marble',box(2,.6,58),[35,.3,54])}
- k.add('water',plane(68,54),[0,.12,54]);
+ enclosure(k,{x0:-66,x1:66,z0:-50,z1:101,h:3.2,t:1,wall:'marble',cap:'marble',style:'posts',niche:false,corner:'gold',gate:'welcome',gx:30,gw_:17});
  for(let x=-34;x<=34;x+=17)for(const z of[24,84])LAMPS.push([x,z,4]);
  for(const[x,z]of[[-44,30],[44,30],[-46,62],[46,62],[-44,92],[44,92],[-52,-10],[52,-10]])PALMS.push([x,z]);
  PEOPLE.push([-36,85,36,92,18],[-44,18,44,24,16],[-44,28,-38,82,6],[38,28,44,82,6]);
 }
 function cathedral(k){
- k.add('paving',plane(110,120),[0,.03,30]);
+ k.add('paving',plane(110,172),[0,.03,48]);
+ enclosure(k,{x0:-50,x1:50,z0:-42,z1:128,h:3.4,t:.8,style:'rail',corner:'pillar',post:'brick',gate:'pillar',gx:0,gw_:18});
  k.add('brick',box(30,17,44),[0,8.5,-12]);k.add('cream',box(30.6,.8,44.6),[0,7,-12]);k.add('cream',box(31,1,45),[0,17.3,-12]);
  k.add('brick',box(16,8,4),[0,21,8.2]);
  // facade with cream pilasters, pediment and gable
@@ -635,7 +717,8 @@ function cathedral(k){
  PEOPLE.push([-16,18,16,50,22]);
 }
 function lotus(k){
- k.add('lawn',plane(260,240),[0,.02,10]);k.add('paving',plane(90,90),[0,.04,0]);k.add('paving',plane(110,16),[0,.04,40]);
+ k.add('lawn',plane(260,240),[0,.02,10]);
+ enclosure(k,{x0:-86,x1:86,z0:-80,z1:124,h:1.9,t:.8,style:'white',corner:'pillar',post:'marble',gate:'pillar',gx:0,gw_:24});k.add('paving',plane(90,90),[0,.04,0]);k.add('paving',plane(110,16),[0,.04,40]);
  k.add('marble',cyl(32,33.5,1.4,9),[0,.7,0]);k.add('marble',cyl(27.5,29,1.2,9),[0,2,0]);k.add('marble',cyl(24,25.2,1.2,9),[0,3.2,0]);
  k.add('window',cyl(18,18,4.2,36,true),[0,5.9,0]);
  const B=3.8;
@@ -644,7 +727,7 @@ function lotus(k){
   k.add('lotus',petal(23,10.6,.4,-.08,-.12),[Math.sin(t)*11.5,B,Math.cos(t)*11.5],[0,t,0]);
   k.add('lotus',petal(12.5,10.4,.42,.34,.3),[Math.sin(t2)*19,B+.2,Math.cos(t2)*19],[0,t2,0]);
   const pool=new THREE.Shape();pool.absellipse(0,0,10,5.6,0,Math.PI*2);const pg=new THREE.ShapeGeometry(pool,32).rotateX(-Math.PI/2);
-  if(i!==0)k.add('water',pg,[Math.sin(t)*46,.1,Math.cos(t)*46],[0,t+Math.PI/2,0])}
+  if(i!==0){k.add('water',pg,[Math.sin(t)*46,.1,Math.cos(t)*46],[0,t+Math.PI/2,0]);const rim=new THREE.Shape();rim.absellipse(0,0,11,6.6,0,Math.PI*2);const hole=new THREE.Path();hole.absellipse(0,0,10,5.6,0,Math.PI*2);rim.holes.push(hole);k.add('marble',new THREE.ShapeGeometry(rim,32).rotateX(-Math.PI/2),[Math.sin(t)*46,.13,Math.cos(t)*46],[0,t+Math.PI/2,0])}}
  k.add('marble',box(14,1.6,12),[0,.8,30]);for(let s=0;s<5;s++)k.add('marble',box(10,4-s*.8,1.6),[0,(4-s*.8)/2,25+s*1.6]);
  for(let i=0;i<18;i++){const t=i/18*Math.PI*2;LAMPS.push([Math.sin(t)*36,Math.cos(t)*36,3])}
  for(let i=0;i<28;i++){const t=i/28*Math.PI*2;if(Math.abs(Math.sin(t))<.35&&Math.cos(t)>0)continue;CYP.push([Math.sin(t)*72,Math.cos(t)*72,.8])}
@@ -653,15 +736,15 @@ function lotus(k){
 
 /* ---------- sites ---------- */
 const SITES=[
- {fn:qutub,   z:0,   clr:95, shot:[.9,150,20,36,.3]},
- {fn:purana,  z:-140,clr:95, shot:[.35,72,9,12,.34]},
- {fn:humayun, z:60,  clr:120,shot:[.12,170,13,24,.26],rect:[-80,-50,80,190]},
- {fn:redfort, z:-120,clr:70, shot:[-.12,150,16,20,.3],rect:[-130,-20,130,70]},
+ {fn:qutub,   z:0,   clr:95, shot:[.9,150,20,36,.3],rect:[-86,-72,86,92]},
+ {fn:purana,  z:-140,clr:95, shot:[.35,72,9,12,.34],rect:[-114,-92,134,112]},
+ {fn:humayun, z:60,  clr:120,shot:[.12,170,13,24,.26],rect:[-92,-76,92,216]},
+ {fn:redfort, z:-120,clr:70, shot:[-.12,150,16,20,.3],rect:[-140,-126,140,90]},
  {fn:indiagate,z:40, clr:70, shot:[0,118,6,22,.24],rect:[-100,-170,100,940]},
  {fn:hanuman, z:-80, clr:70, shot:[.24,64,29,27,.28],rect:[-430,20,430,75]},
- {fn:bangla,  z:80,  clr:100,shot:[-.18,125,10,18,.3]},
- {fn:cathedral,z:-60,clr:75, shot:[.12,96,8,18,.3]},
- {fn:lotus,   z:40,  clr:110,shot:[0,135,8,14,.28]}
+ {fn:bangla,  z:80,  clr:100,shot:[.1,166,20,14,.18],rect:[-76,-60,76,114]},
+ {fn:cathedral,z:-60,clr:75, shot:[.12,96,8,18,.3],rect:[-60,-52,60,138]},
+ {fn:lotus,   z:40,  clr:110,shot:[0,135,8,14,.28],rect:[-96,-90,96,134]}
 ];
 const GAP=520,HC={x:-1500,z:520,r:330};
 SITES.forEach((s,i)=>{s.x=i*GAP;s.c=new THREE.Vector3(s.x,0,s.z)});
@@ -692,6 +775,8 @@ const refl=new Reflector(new THREE.PlaneGeometry(96,64),{clipBias:.003,textureWi
 refl.rotation.x=-Math.PI/2;refl.position.set(SITES[8].x,.14,SITES[8].z+78);scene.add(refl);
 {const rim=new Kit();rim.add('paving',box(100,.5,3),[0,.25,45]);rim.add('paving',box(100,.5,3),[0,.25,111]);rim.add('paving',box(3,.5,66),[-49.5,.25,78]);rim.add('paving',box(3,.5,66),[49.5,.25,78]);
  const g=rim.build();g.position.copy(SITES[8].c);scene.add(g)}
+const sarovar=new Reflector(new THREE.PlaneGeometry(68,54),{clipBias:.003,textureWidth:LOW?512:1024,textureHeight:LOW?512:1024,color:0x8f93a2});
+sarovar.rotation.x=-Math.PI/2;sarovar.position.set(SITES[6].x,.42,SITES[6].z+54);Object.assign(sarovar.material,{polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-12});scene.add(sarovar);
 const lotusLight=new THREE.PointLight('#ffb26a',0,90,1.6);lotusLight.position.set(SITES[8].x,12,SITES[8].z+8);scene.add(lotusLight);
 
 /* ---------- ground, roads, city ---------- */
@@ -927,7 +1012,7 @@ if(fogN++%5===0){fogDir.subVectors(T,P).setY(0).normalize();sampleFog(fogDir,fir
  hero.style.opacity=Math.max(0,1-k*1.6);$('cue').style.opacity=Math.max(0,1-k*3);{const ro=Math.min(1,Math.max(0,(k-.6)*2));rail.style.opacity=ro;rail.style.pointerEvents=ro>.2?'':'none'}
  setCard(k>1.2&&Math.abs(k-(3+4*i))<1.55?i:-1);
  heroLabels(k,time);
- heroPool.visible=k<1.6;refl.visible=refl.visible&&k>2;
+ heroPool.visible=k<1.6;refl.visible=refl.visible&&k>2;sarovar.visible=P.distanceTo(SITES[6].c)<620&&k>2;
  $('bar').style.transform='scaleX('+pC+')';
  composer.render();
  if(first){first=false;$('load').classList.add('done');setTimeout(()=>{const b=sculpt();SITES[5].group.add(b);if(window.__heroBody)window.__heroBody(b)},60)}
