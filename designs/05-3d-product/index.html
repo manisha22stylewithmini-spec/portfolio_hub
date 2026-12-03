@@ -43,11 +43,11 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .final-bg,.final-tx{position:absolute;top:100px;bottom:96px;left:max(12px,calc((100vw - 1240px)/2));right:max(12px,calc((100vw - 1240px)/2));border-radius:40px;pointer-events:none}
 .final-bg{background:radial-gradient(42% 62% at 27% 58%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),radial-gradient(30% 40% at 85% 15%,#d4ff3a14,transparent 70%),#121214;
   clip-path:inset(48% 48% round 40px);visibility:hidden}
-.final-tx{z-index:4;color:#fff;display:grid;align-content:center;padding:clamp(18px,5vh,64px) 5% clamp(18px,5vh,64px) 52%}
+.final-tx{z-index:4;color:#fff;display:grid;align-content:center;padding:clamp(18px,5vh,64px) calc(min(1240px,100% - 24px)*.05) clamp(18px,5vh,64px) calc(min(1240px,100% - 24px)*.52)}
 .final-tx>*{opacity:0}
 .final-tx .mono{color:var(--lime);margin-bottom:clamp(10px,2.2vh,20px)}
 .final-tx h2{font-size:min(8.5vw,13vh,140px);line-height:.86}
-.brush{display:block;white-space:nowrap;font-family:'Permanent Marker',cursive;color:var(--c);font-size:min(5.2vw,9vh,86px);line-height:1;transform:rotate(-3deg);margin:clamp(6px,1.4vh,14px) 0 clamp(16px,3.4vh,34px) -4px;transition:color .4s;text-transform:uppercase;letter-spacing:-.01em}
+.brush{display:block;white-space:nowrap;font-family:'Permanent Marker',cursive;color:var(--c);font-size:min(5vw,9vh,80px);line-height:1;transform:rotate(-3deg);margin:clamp(6px,1.4vh,14px) 0 clamp(16px,3.4vh,34px) -4px;transition:color .4s;text-transform:uppercase;letter-spacing:-.01em}
 .final-tx p{font-size:clamp(15px,1.3vw,19px);line-height:1.5;color:#d9d6e2;max-width:430px}
 .feats{display:flex;gap:clamp(18px,3.5vw,48px);margin:clamp(16px,4vh,40px) 0 clamp(18px,4vh,40px)}
 .feat{display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:600;font-size:14px;text-align:center}
@@ -58,10 +58,16 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .final-tx .btn i{width:34px;height:34px}
 .sticky{position:sticky;top:0;height:100vh;overflow:hidden;
   background:radial-gradient(55% 55% at 50% 52%,color-mix(in srgb,var(--c) 30%,#fff) 0%,var(--bg) 62%);transition:background .6s}
-.bigs{position:absolute;z-index:3;left:0;right:0;top:clamp(104px,15vh,150px);display:grid;justify-items:center;align-items:start;pointer-events:none}
-.big{grid-area:1/1;display:flex;justify-content:center;align-items:baseline;gap:.22em;white-space:nowrap;text-align:center;font-size:min(10vw,13.5vh,156px);opacity:0}
-.big .ser{display:block;font-size:.8em;line-height:.9;color:color-mix(in srgb,var(--c) 76%,var(--ink));transition:color .4s}
-@media(max-aspect-ratio:1/1){.big{flex-direction:column;align-items:center;gap:0;font-size:min(23vw,12vh)}.big .ser{font-size:.7em}}
+.bigs{position:absolute;left:0;right:0;top:clamp(106px,14vh,150px);display:grid;justify-items:center;align-items:start;pointer-events:none;will-change:transform;transform-origin:50% 0}
+.bigs.front{z-index:3}
+.big{grid-area:1/1;display:flex;flex-direction:column;align-items:center;white-space:nowrap;text-align:center;font-size:min(22.5vw,32.5vh,280px);opacity:0}
+.big>span:first-child{display:block;line-height:.9}
+.big .ser{display:block;font-size:.42em;line-height:.9;margin-top:.06em;color:color-mix(in srgb,var(--c) 76%,var(--ink));transition:color .4s}
+/* behind: only the heavy words. in front: their outline (so no letter is ever lost) and the script line */
+.bigs:not(.front) .ser{opacity:0}
+.bigs.front .big>span:first-child{color:transparent;-webkit-text-stroke:1.6px #ffffffe6}
+.bigs.front .ser{-webkit-text-stroke:.09em #fff;paint-order:stroke fill;filter:drop-shadow(0 10px 18px #1d0f3a40)}
+@media(max-aspect-ratio:1/1){.big{font-size:min(25vw,12.5vh)}.big .ser{font-size:.62em}}
 /* typewriter */
 .tw{white-space:nowrap;display:inline-block}
 .tc{position:relative;visibility:hidden}
@@ -80,12 +86,12 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .stories i b{display:block;height:100%;width:0;background:var(--ink);border-radius:9px}
 
 /* caption card */
-.capbox{position:absolute;z-index:6;left:max(12px,calc((100vw - 1240px)/2));bottom:28px;width:min(400px,calc(100% - 24px));
+.capbox{position:absolute;z-index:6;left:max(12px,calc((100vw - 1240px)/2));bottom:28px;width:min(356px,calc(100% - 24px));
   padding:22px;border-radius:28px;background:#ffffffb8;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #fff;box-shadow:0 20px 50px -24px #0004}
 .capbox .chip{display:inline-flex;gap:8px;align-items:center;background:var(--ink);color:#fff;border-radius:99px;padding:6px 12px;margin-bottom:14px}
 .capbox .chip i{width:7px;height:7px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px #d4ff3a44;animation:pulse 1.4s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 7px #d4ff3a00}}
-.caps{position:relative;height:108px}
+.caps{position:relative;height:130px}
 .cap{position:absolute;inset:0;opacity:0}
 .cap h2{font-size:34px;line-height:.95;margin-bottom:8px}
 .cap p{color:var(--mu);font-size:15px;line-height:1.5}
@@ -96,7 +102,7 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .badge span{position:absolute;inset:0;display:grid;place-items:center;font-size:30px}
 @keyframes spin{to{transform:rotate(360deg)}}
 .sticker{position:absolute;z-index:4;background:var(--lime);border:2px solid var(--ink);border-radius:14px;padding:8px 14px;font-weight:700;font-size:15px;box-shadow:4px 4px 0 var(--ink);transform:rotate(-8deg)}
-.st1{left:12%;top:24%}
+.st1{left:12%;top:min(57%,calc(100% - 336px))}
 .st2{right:16%;bottom:26%;background:#fff;transform:rotate(6deg)}
 
 /* 3D hotspot labels */
@@ -111,7 +117,7 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .sw button{width:30px;height:30px;border-radius:50%;background:var(--k);border:3px solid #fff;box-shadow:0 0 0 1px #0002;transition:transform .35s cubic-bezier(.34,1.8,.64,1)}
 .sw button:hover{transform:scale(1.18) rotate(-10deg)}
 .sw button.on{box-shadow:0 0 0 2px var(--ink);transform:scale(1.12)}
-.scrollhint{position:absolute;z-index:5;left:50%;bottom:36px;transform:translateX(-50%);display:flex;align-items:center;gap:8px}
+.scrollhint{position:absolute;z-index:5;right:max(28px,calc((100vw - 1240px)/2 + 28px));bottom:104px;display:flex;align-items:center;gap:8px}
 .scrollhint i{width:22px;height:34px;border:2px solid var(--ink);border-radius:20px;position:relative}
 .scrollhint i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:7px;border-radius:4px;background:var(--ink);transform:translateX(-50%);animation:wheel 1.4s infinite}
 @keyframes wheel{to{transform:translate(-50%,10px);opacity:0}}
@@ -243,11 +249,13 @@ footer{padding:var(--sec) 0 28px}
 @media(max-width:900px){.cta{padding-top:clamp(120px,26vw,150px)}.price{right:50%;transform:translateX(50%) rotate(-8deg);top:22px;animation:none}.sec-h p{max-width:none}}
 @media(max-width:560px){.bento{grid-template-columns:1fr}.w2{grid-column:auto}.h2{grid-row:auto}.anc{min-height:340px}.spatial{min-height:260px}.cta .row{flex-direction:column;width:100%}.cta .btn{justify-content:space-between;width:100%}.cta .btn.ghost{justify-content:center}.frow{flex-direction:column}}
 @media(min-width:1500px){.wrap{width:min(1360px,100% - 96px)}.bento{grid-auto-rows:minmax(260px,auto)}}
+/* phones: a more compact caption card so the headphones stay in view */
+@media(max-width:560px){.capbox{padding:15px 18px}.capbox .chip{margin-bottom:9px}.cap h2{font-size:27px;margin-bottom:5px}.cap p{font-size:13.5px;line-height:1.4}.caps{height:90px}}
 /* short windows: drop the feature icons so the card can breathe */
 @media(max-height:680px){.feat svg{display:none}.final-tx p{font-size:14px}.final-tx .btn{font-size:14px;padding:9px 9px 9px 20px}.final-tx .btn i{width:30px;height:30px}}
 /* keep the picked colour readable: outline it when it is too close to the surface behind */
 html[data-tone=dark] .final-tx .brush{-webkit-text-stroke:.07em #fff;paint-order:stroke fill}
-html[data-tone=light] .big .ser{color:var(--c);-webkit-text-stroke:.07em var(--ink);paint-order:stroke fill}
+html[data-tone=light] .bigs .ser{color:var(--c);-webkit-text-stroke:.07em var(--ink);paint-order:stroke fill}
 html[data-tone=light] .logo sup,html[data-tone=light] .rate-stars,html[data-tone=light] .stars{-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
 html[data-tone=dark] .lossless{color:#fff}html[data-tone=dark] .lossless .eq i{background:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.reveal{opacity:1;transform:none}}
@@ -524,17 +532,24 @@ function typer(roots){
         for(const ch of word){const c=document.createElement('span');c.className='tc';c.textContent=ch;w.append(c);chars.push(c)}frag.append(w)});
       n.replaceWith(frag)});
     walk(root)});
-  let n=0,shown=-1,caret=null;
+  const layers=[chars];
+  let n=0,shown=-1,caret=[];
   const paint=on=>{const k=Math.floor(n);
-    if(k!==shown){for(let i=0;i<chars.length;i++)chars[i].classList.toggle('on',i<k);shown=k}
-    const el=on?chars[Math.max(0,k-1)]:null,cls=k?'cur':'cur0';
-    if(caret&&(caret[0]!==el||caret[1]!==cls))caret[0].classList.remove(caret[1]);
-    if(el)el.classList.add(cls);caret=el?[el,cls]:null};
-  return{get empty(){return n<=0},get done(){return n>=chars.length},
+    if(k!==shown){for(const set of layers)for(let i=0;i<set.length;i++)set[i].classList.toggle('on',i<k);shown=k}
+    const cls=k?'cur':'cur0';
+    caret.forEach(([el,c])=>el.classList.remove(c));
+    caret=on?layers.map(set=>[set[Math.max(0,k-1)],cls]):[];
+    caret.forEach(([el,c])=>el.classList.add(c))};
+  return{mirror(root){layers.push([...root.querySelectorAll('.tc')]);shown=-1},get empty(){return n<=0},get done(){return n>=chars.length},
     type(dt,speed){n=calm?chars.length:Math.min(chars.length,n+dt*speed);paint(true)},
     erase(dt,speed){n=calm?0:Math.max(0,n-dt*speed);paint(n>0)},
     rest(){paint(false)},clear(){n=0;paint(false)}}}
 const heads=bigs.map(b=>typer([b]));
+const backLayer=$('bigs'),frontLayer=backLayer.cloneNode(true);
+frontLayer.id='bigsFront';frontLayer.classList.add('front');frontLayer.setAttribute('aria-hidden','true');
+$('ftx').before(frontLayer);
+const frontBigs=[...frontLayer.querySelectorAll('.big')],frontSer=frontBigs.map(b=>b.querySelector('.ser'));
+heads.forEach((h,i)=>h.mirror(frontBigs[i]));
 const capHeads=caps.map(c=>typer([c.querySelector('h2')])),capTexts=caps.map(c=>typer([c.querySelector('p')]));
 const finHead=typer([$('ftx').querySelector('h2')]),finText=typer([$('ftx').querySelector('p')]);
 let live=0,last=0;
@@ -591,15 +606,15 @@ function frame(){
   const mix=(a,b)=>a+(b-a)*f;
   const wide=camera.aspect>1,halfH=camera.position.z*Math.tan(15*deg),halfW=halfH*camera.aspect;
   // how far the product moves down to clear the headline; more while the parts are pulled apart
-  const drop=halfH*(wide?.2+.03*smooth(.22,.5,q)*(1-smooth(.78,.95,q)):-.07);
+  const drop=halfH*(wide?.2+.08*smooth(.22,.5,q)*(1-smooth(.78,.95,q)):-.13);
 
   pivot.rotation.y=(mix(keys([[0,-32],[.3,38],[.55,72],[.8,34],[1,-20]],q),-38)+mx*22)*deg;
   pivot.rotation.x=(mix(keys([[0,8],[.5,16],[1,6]],q),4)+my*12)*deg;
-  pivot.position.x=wide?-halfW*.46*f:0;
+  pivot.position.x=wide?-halfW*.46*f*Math.min(1,1440/sticky.clientWidth):0;
   pivot.position.y=Math.sin(t*1.2)*.18+keys([[0,0],[.5,.4],[1,0]],q)+(wide?0:halfH*.42*f)-drop*(1-f);
-  pivot.scale.setScalar(mix(keys([[0,.92],[.5,1.04],[1,.95]],q)*(wide?.74:.84),wide?.86:.58));
+  pivot.scale.setScalar(mix(keys([[0,.92],[.5,1.04],[1,.95]],q)*(wide?.99-.25*smooth(.2,.44,q)*(1-smooth(.78,.95,q)):1.12),wide?.86:.58));
   ground.material.opacity=.22*(1-f);
-  ground.position.y=groundY-drop*(1-f);
+  ground.position.y=groundY-(drop+(wide?2.4:1.4))*(1-f);
 
   const e=smooth(.22,.5,q)*(1-smooth(.78,.95,q));
   cups.forEach(({cup,plate,driver,cush,dir})=>{
@@ -616,7 +631,12 @@ function frame(){
   const dt=Math.min(.1,t-last);last=t;
   typeStory(Math.min(3,Math.floor(q*4)),canvas.classList.contains('ready')?dt:0,f);
   caps.forEach((c,i)=>c.style.opacity=i===live?1:0);
-  bigs.forEach((b,i)=>b.style.opacity=i===live?1-f:0);
+  bigs.forEach((b,i)=>b.style.opacity=frontBigs[i].style.opacity=i===live?1-f:0);
+  // depth: the words drift one way, the script line the other, as the pointer moves
+  // the headline steps back while the parts are pulled apart, to leave room for their labels
+  const back=1-.24*smooth(.22,.5,q)*(1-smooth(.78,.95,q)),px=calm?0:mx,py=calm?0:my;
+  backLayer.style.transform=frontLayer.style.transform=`translate3d(${-px*22}px,${-py*14}px,0) scale(${back})`;
+  frontSer[live].style.transform=`translate3d(${px*46}px,${py*24}px,0)`;
   $('hint').style.opacity=1-smooth(.01,.06,p);
   $('st1').style.opacity=$('st2').style.opacity=1-smooth(.05,.15,p);
   capbox.style.opacity=1-smooth(.78,.86,p);badge.style.opacity=1-f;
@@ -629,9 +649,12 @@ function frame(){
   // project 3D anchors to screen for hotspot labels
   model.updateMatrixWorld();
   const w=sticky.clientWidth,h=sticky.clientHeight;
-  hots.forEach((el,i)=>{anchors[i].getWorldPosition(v3).project(camera);
-    el.style.transform=`translate(${(v3.x*.5+.5)*w-7}px,${(-v3.y*.5+.5)*h-7}px)`;
-    el.style.opacity=smooth(.55,.85,e)});
+  const spots=hots.map((el,i)=>{anchors[i].getWorldPosition(v3).project(camera);
+    el.style.opacity=smooth(.55,.85,e);
+    return{el,x:Math.min((v3.x*.5+.5)*w-7,w-el.offsetWidth-8),y:(-v3.y*.5+.5)*h-7}}).sort((a,b)=>a.y-b.y);
+  // keep labels from sitting on top of each other on small screens
+  spots.forEach((a,i)=>{for(let j=0;j<i;j++){const b=spots[j];if(a.x<b.x+b.el.offsetWidth&&b.x<a.x+a.el.offsetWidth&&a.y<b.y+34)a.y=b.y+34}
+    a.el.style.transform=`translate(${a.x}px,${a.y}px)`});
 
   renderer.render(scene,camera);
   if(first){first=false;canvas.classList.add('ready');$('loading').style.opacity=0}
