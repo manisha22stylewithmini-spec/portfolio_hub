@@ -43,13 +43,13 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .final-bg,.final-tx{position:absolute;top:100px;bottom:96px;left:max(12px,calc((100vw - 1240px)/2));right:max(12px,calc((100vw - 1240px)/2));border-radius:40px;pointer-events:none}
 .final-bg{background:radial-gradient(42% 62% at 27% 58%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),radial-gradient(30% 40% at 85% 15%,#d4ff3a14,transparent 70%),#121214;
   clip-path:inset(48% 48% round 40px);visibility:hidden}
-.final-tx{z-index:4;color:#fff;display:grid;align-content:center;padding:0 5% 0 52%}
+.final-tx{z-index:4;color:#fff;display:grid;align-content:center;padding:clamp(18px,5vh,64px) 5% clamp(18px,5vh,64px) 52%}
 .final-tx>*{opacity:0}
-.final-tx .mono{color:var(--lime);margin-bottom:18px}
-.final-tx h2{font-size:clamp(64px,8.5vw,140px);line-height:.85}
-.brush{display:block;font-family:'Permanent Marker',cursive;color:var(--c);font-size:clamp(52px,7vw,118px);line-height:.95;transform:rotate(-3deg);margin:4px 0 22px -6px;transition:color .4s;text-transform:uppercase;letter-spacing:-.01em}
+.final-tx .mono{color:var(--lime);margin-bottom:clamp(10px,2.2vh,20px)}
+.final-tx h2{font-size:min(8.5vw,13vh,140px);line-height:.86}
+.brush{display:block;white-space:nowrap;font-family:'Permanent Marker',cursive;color:var(--c);font-size:min(5.2vw,9vh,86px);line-height:1;transform:rotate(-3deg);margin:clamp(6px,1.4vh,14px) 0 clamp(16px,3.4vh,34px) -4px;transition:color .4s;text-transform:uppercase;letter-spacing:-.01em}
 .final-tx p{font-size:clamp(15px,1.3vw,19px);line-height:1.5;color:#d9d6e2;max-width:430px}
-.feats{display:flex;gap:clamp(18px,3.5vw,48px);margin:34px 0 30px}
+.feats{display:flex;gap:clamp(18px,3.5vw,48px);margin:clamp(16px,4vh,40px) 0 clamp(18px,4vh,40px)}
 .feat{display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:600;font-size:14px;text-align:center}
 .feat svg{width:52px;height:40px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .feat svg .ani{animation:bar 1s ease-in-out infinite alternate;transform-origin:center;transform-box:fill-box}
@@ -58,9 +58,18 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .final-tx .btn i{width:34px;height:34px}
 .sticky{position:sticky;top:0;height:100vh;overflow:hidden;
   background:radial-gradient(55% 55% at 50% 52%,color-mix(in srgb,var(--c) 30%,#fff) 0%,var(--bg) 62%);transition:background .6s}
-.bigs{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
-.big{grid-area:1/1;text-align:center;font-size:clamp(96px,19.5vw,330px);opacity:0;will-change:transform,opacity}
-.big .ser{display:block;font-size:.62em;line-height:.8;color:var(--c);transition:color .4s}
+.bigs{position:absolute;z-index:3;left:0;right:0;top:clamp(104px,15vh,150px);display:grid;justify-items:center;align-items:start;pointer-events:none}
+.big{grid-area:1/1;display:flex;justify-content:center;align-items:baseline;gap:.22em;white-space:nowrap;text-align:center;font-size:min(10vw,13.5vh,156px);opacity:0}
+.big .ser{display:block;font-size:.8em;line-height:.9;color:color-mix(in srgb,var(--c) 76%,var(--ink));transition:color .4s}
+@media(max-aspect-ratio:1/1){.big{flex-direction:column;align-items:center;gap:0;font-size:min(23vw,12vh)}.big .ser{font-size:.7em}}
+/* typewriter */
+.tw{white-space:nowrap;display:inline-block}
+.tc{position:relative;visibility:hidden}
+.tc.on{visibility:visible}
+.tc.cur::after,.tc.cur0::before{content:"";position:absolute;visibility:visible;top:.1em;bottom:.1em;width:max(2px,.045em);background:currentColor;animation:caret .8s steps(1) infinite}
+.tc.cur::after{left:100%;margin-left:.03em}
+.tc.cur0::before{right:100%;margin-right:.03em}
+@keyframes caret{50%{opacity:0}}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity 1.2s ease}
 #gl.ready{opacity:1}
 .loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;transition:opacity .6s}
@@ -115,12 +124,23 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 @keyframes mq{to{transform:translateX(-50%)}}
 
 /* ---------- bento specs ---------- */
-.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 40px;margin:0 0 clamp(28px,4vw,48px);flex-wrap:wrap}
+.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 40px;margin-block:0 clamp(28px,4vw,48px);flex-wrap:wrap}
 #specs{padding-top:var(--sec)}
 #reviews{padding-top:var(--sec)}
 #buy{padding-top:var(--sec)}
 .sec-h h2{font-size:clamp(52px,8.5vw,120px);line-height:.9}
 .sec-h p{max-width:300px;color:var(--mu);line-height:1.5}
+.rate{flex:1 1 440px;max-width:640px;display:flex;align-items:center;gap:clamp(18px,2.6vw,36px);background:var(--card);border-radius:clamp(24px,2.6vw,36px);padding:clamp(20px,2.4vw,34px) clamp(22px,2.8vw,40px)}
+.rate .score{font-size:clamp(88px,11vw,168px);line-height:.86;flex:none}
+.rate-tx{display:flex;flex-direction:column;gap:14px;min-width:0}
+.rate-stars{color:var(--c);font-size:clamp(22px,2.2vw,32px);letter-spacing:4px;line-height:1}
+.sec-h .rate-tx p{max-width:320px;font-size:clamp(17px,1.5vw,22px);line-height:1.35;color:var(--ink)}
+.faces{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.faces span{display:flex}
+.faces i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;border:2px solid var(--card)}
+.faces i+i{margin-left:-5px}
+.faces em{font-style:normal;color:var(--mu)}
+@media(max-width:560px){.rate{flex-basis:100%;flex-direction:column;align-items:flex-start;gap:14px}.rate .score{font-size:104px}}
 .bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(clamp(200px,19vw,250px),auto);gap:var(--gap)}
 .b{border-radius:clamp(24px,2.6vw,36px);padding:var(--pad);position:relative;overflow:hidden;background:var(--card);transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
 .b:hover{transform:translateY(-6px) rotate(-.6deg)}
@@ -188,6 +208,15 @@ nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:200;widt
 .price small{display:block;font-family:'JetBrains Mono';font-size:11px;text-align:center;line-height:1}
 @keyframes wob{50%{transform:rotate(-6deg) scale(1.06)}}
 .cta .row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+/* the headphones drop in behind the buy text */
+.cta{isolation:isolate;overflow:hidden}
+.cta #gl{z-index:0;pointer-events:none}
+.cta>.mono,.cta>h2,.cta>.row{position:relative;z-index:1}
+.cta>h2,.cta>.mono{text-shadow:0 2px 18px #0d0d10,0 0 6px #0d0d10}
+.cta>.price{z-index:2}
+.cta .btn.ghost{background:#0d0d10e6}
+.cta>span.mono:first-of-type{background:#1d1d22}
+.cta>.mono:last-of-type{opacity:1;color:#d9d6e2;background:#0d0d10d9;border-radius:18px;padding:8px 16px}
 .btn{display:inline-flex;align-items:center;gap:12px;background:var(--lime);color:var(--ink);font-weight:700;font-size:clamp(15px,1.4vw,18px);padding:14px 14px 14px 26px;border-radius:99px;transition:transform .4s cubic-bezier(.34,1.7,.64,1)}
 .btn i{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--lime);display:grid;place-items:center;font-style:normal;transition:transform .4s cubic-bezier(.34,1.7,.64,1)}
 .btn:hover{transform:scale(1.05) rotate(-2deg)}.btn:hover i{transform:rotate(-45deg)}
@@ -207,13 +236,20 @@ footer{padding:var(--sec) 0 28px}
   .st1,.st2,.badge{display:none}
   .capbox{bottom:96px}.vibes{left:12px;right:12px;justify-content:space-between}
   .scrollhint{display:none}
-  .final-bg,.final-tx{bottom:132px}.final-tx{padding:0 7% 26px;align-content:end}.feats{margin:16px 0}
-  .final-tx h2{font-size:clamp(56px,16vw,96px)}.brush{font-size:clamp(40px,12vw,76px);margin-bottom:12px}
+  .final-bg,.final-tx{bottom:96px}.final-tx{padding:20px 7% clamp(20px,4vh,36px);align-content:end}.feats{margin:clamp(10px,2.4vh,22px) 0}
+  .final-tx h2{font-size:min(16vw,8vh,96px)}.brush{font-size:min(10.5vw,5.8vh,72px);margin-bottom:clamp(10px,2vh,18px)}.final-tx p{font-size:14px}
   .vibes .mono{display:none}.vibes{justify-content:center;gap:10px;padding:8px 12px;bottom:18px}.sw button{width:28px;height:28px}.vibes .nm{min-width:0}.price{width:96px;height:96px;font-size:28px;right:5%;top:6%}
 }
 @media(max-width:900px){.cta{padding-top:clamp(120px,26vw,150px)}.price{right:50%;transform:translateX(50%) rotate(-8deg);top:22px;animation:none}.sec-h p{max-width:none}}
 @media(max-width:560px){.bento{grid-template-columns:1fr}.w2{grid-column:auto}.h2{grid-row:auto}.anc{min-height:340px}.spatial{min-height:260px}.cta .row{flex-direction:column;width:100%}.cta .btn{justify-content:space-between;width:100%}.cta .btn.ghost{justify-content:center}.frow{flex-direction:column}}
 @media(min-width:1500px){.wrap{width:min(1360px,100% - 96px)}.bento{grid-auto-rows:minmax(260px,auto)}}
+/* short windows: drop the feature icons so the card can breathe */
+@media(max-height:680px){.feat svg{display:none}.final-tx p{font-size:14px}.final-tx .btn{font-size:14px;padding:9px 9px 9px 20px}.final-tx .btn i{width:30px;height:30px}}
+/* keep the picked colour readable: outline it when it is too close to the surface behind */
+html[data-tone=dark] .final-tx .brush{-webkit-text-stroke:.07em #fff;paint-order:stroke fill}
+html[data-tone=light] .big .ser{color:var(--c);-webkit-text-stroke:.07em var(--ink);paint-order:stroke fill}
+html[data-tone=light] .logo sup,html[data-tone=light] .rate-stars,html[data-tone=light] .stars{-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+html[data-tone=dark] .lossless{color:#fff}html[data-tone=dark] .lossless .eq i{background:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}.reveal{opacity:1;transform:none}}
 </style>
 <script type="importmap">
@@ -228,11 +264,11 @@ footer{padding:var(--sec) 0 28px}
 
 <section id="show">
   <div class="sticky" id="sticky">
-    <div class="bigs" id="bigs">
-      <div class="big disp">noise off<span class="ser">vibes on.</span></div>
-      <div class="big disp">hits diff<span class="ser">deep bass.</span></div>
-      <div class="big disp">so soft<span class="ser">like a hug.</span></div>
-      <div class="big disp">60 hours<span class="ser">no cap.</span></div>
+    <div class="bigs" id="bigs" aria-live="polite">
+      <div class="big disp"><span>noise off</span><span class="ser">vibes on.</span></div>
+      <div class="big disp"><span>hits diff</span><span class="ser">deep bass.</span></div>
+      <div class="big disp"><span>so soft</span><span class="ser">like a hug.</span></div>
+      <div class="big disp"><span>60 hours</span><span class="ser">no cap.</span></div>
     </div>
     <div class="loading mono" id="loading">loading the vibes…</div>
     <div class="final-bg" id="fbg"></div>
@@ -294,7 +330,16 @@ footer{padding:var(--sec) 0 28px}
 </section>
 
 <section id="reviews">
-  <div class="wrap sec-h"><h2 class="disp">the <span class="ser">reviews</span><br>are in</h2><p class="mono">4.9 ★ from 12k+ people who stopped hearing their roommates.</p></div>
+  <div class="wrap sec-h"><h2 class="disp">the <span class="ser">reviews</span><br>are in</h2>
+    <div class="rate">
+      <div class="score disp" aria-label="rated 4.9 out of 5">4.9</div>
+      <div class="rate-tx">
+        <div class="rate-stars" aria-hidden="true">★★★★★</div>
+        <p>from <b>12k+ people</b> who stopped hearing their roommates.</p>
+        <div class="faces"><span aria-hidden="true"><i style="background:#ffd1ec">🫠</i><i style="background:#d4ff3a">🧃</i><i style="background:#c9bcff">🎨</i><i style="background:#bfe0ff">💻</i><i style="background:#ffe27a">🌙</i><i style="background:#ffb48a">🎧</i></span><em class="mono">verified buyers</em></div>
+      </div>
+    </div>
+  </div>
   <div class="reviews"><div class="rtrack" id="rtrack"></div></div>
 </section>
 
@@ -449,11 +494,11 @@ const hots=[...document.querySelectorAll('.hot')];
 const cols=[['#ff5a3c','ember'],['#3c6bff','cobalt'],['#ff4fb6','bubblegum'],['#7a5cff','grape'],['#f2efe6','oat'],['#1f1f24','void']];
 const sw=$('sw');const targetCol=accent.clone();
 cols.forEach(([c,n],i)=>{const b=document.createElement('button');b.style.setProperty('--k',c);b.title=n;b.setAttribute('aria-label',n);if(!i)b.className='on';
-  b.onclick=()=>{document.documentElement.style.setProperty('--c',c);$('vname').textContent=n;[...sw.children].forEach(x=>x.classList.toggle('on',x===b));targetCol.set(c)};sw.appendChild(b)});
+  b.onclick=()=>{document.documentElement.style.setProperty('--c',c);{const [r,g,bl]=[1,3,5].map(k=>parseInt(c.slice(k,k+2),16)/255),lum=.2126*r+.7152*g+.0722*bl;document.documentElement.dataset.tone=lum<.2?'dark':lum>.75?'light':'mid'}$('vname').textContent=n;[...sw.children].forEach(x=>x.classList.toggle('on',x===b));targetCol.set(c)};sw.appendChild(b)});
 
 // ---------- sizing ----------
 function resize(){
-  const w=sticky.clientWidth,h=sticky.clientHeight;
+  const host=canvas.parentElement,w=host.clientWidth,h=host.clientHeight;
   renderer.setSize(w,h,false);camera.aspect=w/h;
   const d=Math.max(32,36/camera.aspect);
   camera.position.set(0,1.2,d);camera.lookAt(0,0,0);camera.updateProjectionMatrix();
@@ -466,27 +511,95 @@ const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 const keys=(k,p)=>{for(let i=1;i<k.length;i++)if(p<=k[i][0]){const a=k[i-1],b=k[i];return a[1]+(b[1]-a[1])*smooth(a[0],b[0],p)}return k[k.length-1][1]};
 const caps=[...document.querySelectorAll('.cap')],bigs=[...document.querySelectorAll('.big')],bars=[...document.querySelectorAll('.stories b')];
 const deg=Math.PI/180,v3=new THREE.Vector3();
+const groundY=ground.position.y,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// wraps every letter so text can be revealed one key at a time without the layout shifting
+function typer(roots){
+  const chars=[];
+  roots.forEach(root=>{root.setAttribute('aria-label',root.textContent.trim());
+    const walk=node=>[...node.childNodes].forEach(n=>{
+      if(n.nodeType===1)return walk(n);if(n.nodeType!==3)return;
+      const frag=document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach(word=>{if(!word)return;if(/^\s+$/.test(word)){frag.append(' ');return}
+        const w=document.createElement('span');w.className='tw';w.setAttribute('aria-hidden','true');
+        for(const ch of word){const c=document.createElement('span');c.className='tc';c.textContent=ch;w.append(c);chars.push(c)}frag.append(w)});
+      n.replaceWith(frag)});
+    walk(root)});
+  let n=0,shown=-1,caret=null;
+  const paint=on=>{const k=Math.floor(n);
+    if(k!==shown){for(let i=0;i<chars.length;i++)chars[i].classList.toggle('on',i<k);shown=k}
+    const el=on?chars[Math.max(0,k-1)]:null,cls=k?'cur':'cur0';
+    if(caret&&(caret[0]!==el||caret[1]!==cls))caret[0].classList.remove(caret[1]);
+    if(el)el.classList.add(cls);caret=el?[el,cls]:null};
+  return{get empty(){return n<=0},get done(){return n>=chars.length},
+    type(dt,speed){n=calm?chars.length:Math.min(chars.length,n+dt*speed);paint(true)},
+    erase(dt,speed){n=calm?0:Math.max(0,n-dt*speed);paint(n>0)},
+    rest(){paint(false)},clear(){n=0;paint(false)}}}
+const heads=bigs.map(b=>typer([b]));
+const capHeads=caps.map(c=>typer([c.querySelector('h2')])),capTexts=caps.map(c=>typer([c.querySelector('p')]));
+const finHead=typer([$('ftx').querySelector('h2')]),finText=typer([$('ftx').querySelector('p')]);
+let live=0,last=0;
+function typeStory(want,dt,f){
+  if(want!==live){ // backspace the old chapter, then type the new one
+    capTexts[live].erase(dt,420);
+    if(capTexts[live].empty)capHeads[live].erase(dt,90);
+    heads[live].erase(dt,60);
+    if(heads[live].empty&&capHeads[live].empty&&capTexts[live].empty)live=want;
+  }else{
+    heads[live].type(dt,17);
+    capHeads[live].type(dt,28);
+    if(capHeads[live].done){capTexts[live].type(dt,70);capHeads[live].rest()}
+    if(heads[live].done&&capTexts[live].done)capTexts[live].rest();
+  }
+  if(f>.45){finHead.type(dt,16);if(finHead.done){finHead.rest();finText.type(dt,60)}}
+  else if(f<.15){finHead.clear();finText.clear()}
+}
 const capbox=document.querySelector('.capbox'),badge=document.querySelector('.badge'),fbg=$('fbg'),ftxItems=[...$('ftx').children];
 let target=0,cur=0,mx=0,my=0,tmx=0,tmy=0;
 const read=()=>{const r=show.getBoundingClientRect();target=clamp(-r.top/(r.height-innerHeight))};
 addEventListener('scroll',read,{passive:true});read();cur=target;
 addEventListener('pointermove',e=>{tmx=e.clientX/innerWidth-.5;tmy=e.clientY/innerHeight-.5});
 
-const clock=new THREE.Clock();let first=true;
+const clock=new THREE.Clock();let first=true,drift=0;
+const cta=document.querySelector('.cta');
+// one WebGL canvas, moved to whichever section is on screen
+function place(host){if(canvas.parentElement===host)return;if(host===cta)cta.prepend(canvas);else $('ftx').before(canvas);resize()}
+function buyFrame(box,t){
+  place(cta);ground.visible=false;
+  const u=calm?1:clamp((innerHeight-box.top)/(innerHeight*.5+box.height*.5));
+  drift+=(u-drift)*.09;
+  const k=drift*drift*(3-2*drift),halfH=camera.position.z*Math.tan(15*deg),wide=camera.aspect>1;
+  mx+=(tmx-mx)*.05;my+=(tmy-my)*.05;
+  pivot.position.set(0,(1-k)*halfH*2.1+Math.sin(t*1.2)*.18,0);
+  pivot.rotation.set((22-16*k+my*8)*deg,(-84+98*k+mx*20+Math.sin(t*.5)*5)*deg,(1-k)*-14*deg);
+  pivot.scale.setScalar(wide?1.08:1.45);
+  cups.forEach(({cup,plate,driver,cush,dir})=>{cup.position.x=dir*4.25;plate.position.y=0;driver.position.y=-.1;cush.position.y=0});
+  band.position.y=0;
+  M.paint.color.lerp(targetCol,.08);rim.color.copy(M.paint.color);
+  renderer.render(scene,camera);
+}
 function frame(){
   const t=clock.getElapsedTime();
+  const box=cta.getBoundingClientRect();
+  if(box.top<innerHeight&&box.bottom>0){
+    buyFrame(box,t);last=t;
+    if(first){first=false;canvas.classList.add('ready');$('loading').style.opacity=0}
+    requestAnimationFrame(frame);return}
+  drift=0;place(sticky);ground.visible=true;pivot.rotation.z=0;pivot.position.z=0;
   cur+=(target-cur)*.08;mx+=(tmx-mx)*.05;my+=(tmy-my)*.05;
   // p = whole pinned scroll; q = the four product chapters; f = final "feel every beat" card
   const p=cur,q=clamp(p/.8),f=smooth(.8,.93,p);
   const mix=(a,b)=>a+(b-a)*f;
   const wide=camera.aspect>1,halfH=camera.position.z*Math.tan(15*deg),halfW=halfH*camera.aspect;
+  // how far the product moves down to clear the headline; more while the parts are pulled apart
+  const drop=halfH*(wide?.2+.03*smooth(.22,.5,q)*(1-smooth(.78,.95,q)):-.07);
 
   pivot.rotation.y=(mix(keys([[0,-32],[.3,38],[.55,72],[.8,34],[1,-20]],q),-38)+mx*22)*deg;
   pivot.rotation.x=(mix(keys([[0,8],[.5,16],[1,6]],q),4)+my*12)*deg;
   pivot.position.x=wide?-halfW*.46*f:0;
-  pivot.position.y=Math.sin(t*1.2)*.18+keys([[0,0],[.5,.4],[1,0]],q)+(wide?0:halfH*.42*f);
-  pivot.scale.setScalar(mix(keys([[0,.92],[.5,1.04],[1,.95]],q),wide?1:.62));
+  pivot.position.y=Math.sin(t*1.2)*.18+keys([[0,0],[.5,.4],[1,0]],q)+(wide?0:halfH*.42*f)-drop*(1-f);
+  pivot.scale.setScalar(mix(keys([[0,.92],[.5,1.04],[1,.95]],q)*(wide?.74:.84),wide?.86:.58));
   ground.material.opacity=.22*(1-f);
+  ground.position.y=groundY-drop*(1-f);
 
   const e=smooth(.22,.5,q)*(1-smooth(.78,.95,q));
   cups.forEach(({cup,plate,driver,cush,dir})=>{
@@ -500,8 +613,10 @@ function frame(){
   const step=f>.5?4:Math.min(3,Math.floor(q*4));
   bars.forEach((b,i)=>b.style.width=(i<4?clamp(q*4-i):f)*100+'%');
   $('step').textContent=`0${step+1} / 05`;
-  caps.forEach((c,i)=>{const o=clamp(1-Math.abs(q*4-i-.5)*1.6+.4);c.style.opacity=o;c.style.transform=`translateY(${(1-o)*14}px)`});
-  bigs.forEach((b,i)=>{const o=clamp(1.3-Math.abs(q*4-i-.5)*1.9)*(1-f);b.style.opacity=o;b.style.transform=`scale(${.9+o*.1}) translateY(${(1-o)*40}px)`});
+  const dt=Math.min(.1,t-last);last=t;
+  typeStory(Math.min(3,Math.floor(q*4)),canvas.classList.contains('ready')?dt:0,f);
+  caps.forEach((c,i)=>c.style.opacity=i===live?1:0);
+  bigs.forEach((b,i)=>b.style.opacity=i===live?1-f:0);
   $('hint').style.opacity=1-smooth(.01,.06,p);
   $('st1').style.opacity=$('st2').style.opacity=1-smooth(.05,.15,p);
   capbox.style.opacity=1-smooth(.78,.86,p);badge.style.opacity=1-f;
@@ -509,7 +624,7 @@ function frame(){
   // final card grows from the centre, then its text staggers in
   fbg.style.visibility=f>0?'visible':'hidden';
   fbg.style.clipPath=`inset(${(1-f)*48}% ${(1-f)*48}% round 40px)`;
-  ftxItems.forEach((el,i)=>{const o=smooth(.4+i*.08,.6+i*.08,f);el.style.opacity=o;el.style.transform=`translateY(${(1-o)*30}px)`});
+  ftxItems.forEach((el,i)=>{const typed=el.tagName==='H2'||el.tagName==='P',o=typed?smooth(.35,.45,f):smooth(.4+i*.08,.6+i*.08,f);el.style.opacity=o;el.style.transform=typed?'':`translateY(${(1-o)*30}px)`});
 
   // project 3D anchors to screen for hotspot labels
   model.updateMatrixWorld();
