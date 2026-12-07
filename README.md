@@ -1,6 +1,6 @@
-# Landing Page Studies — 32 designs, 32 styles
+# Landing Page Studies — 29 designs, 29 styles
 
-A portfolio of 28 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
+A portfolio of 29 single-page landing designs for imaginary brands. Each one is built from scratch in its own visual language, from neo-brutalist to Art Deco, claymorphism to live WebGL 3D.
 
 Everything is **plain HTML, CSS and JavaScript**. There is no build step, no framework and no `node_modules`.
 
@@ -10,10 +10,7 @@ Everything is **plain HTML, CSS and JavaScript**. There is no build step, no fra
 |---|--------|-------|-------|
 | 01 | `01-salmon-sushi` | Salmon Sunrise | Torn paper, animated illustration |
 | 02 | `02-brutalist-coffee` | Brewtal Coffee | Neo-brutalist |
-| 03 | `03-glass-saas` | Nova AI | Glassmorphism SaaS |
-| 04 | `04-retro-arcade` | Pixel Quest | 8-bit arcade |
 | 05 | `05-3d-product` | Halo One | 3D product, Gen Z (WebGL) |
-| 06 | `06-editorial-luxury` | Maison Véra | Editorial luxury |
 | 07 | `07-playful-bento` | Juno Studio | Playful bento |
 | 08 | `08-swiss-typographic` | Raster Studio | Swiss typographic |
 | 10 | `10-luxury-watch` | Aurelia Genève | Dark luxury, 3D watch (WebGL) |

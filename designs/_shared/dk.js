@@ -5,10 +5,7 @@
   var NOTES={
    '01':['Salmon Sunrise','Food interfaces usually shout. I wanted this one to feel hand-torn and quiet, like a menu someone sketched just for you. My take: texture beats stock photography every time.'],
    '02':['Brewtal Coffee','I think brutalism is just honesty with a bigger border. Thick outlines and hard shadows make hierarchy impossible to miss, and that is exactly what I enjoy about it.'],
-   '03':['Nova AI','Glass UI is easy to overdo. My rule: blur and glow should explain depth, never just decorate. The self-drawing dashboard is me showing the product instead of describing it.'],
-   '04':['Pixel Quest','Pixel art taught me constraints. With a tiny palette and a grid you cannot hide behind effects, so every sprite has to earn its place. I still design this way.'],
    '05':['Halo One','I believe the product should be the hero and scroll should be the demo. Letting people explode and recolour the headphones says more than any feature list.'],
-   '06':['Maison Véra','To me luxury is restraint: big serif type, lots of air, one strong image. I like layouts that read like magazine spreads.'],
    '07':['Juno Studio','Bento grids are my favourite way to say a lot without overwhelming anyone. Every card is a small moment of delight, and dark mode is never an afterthought.'],
    '08':['Raster Studio','One typeface, twelve columns, one red. When the grid is strict the type does all the talking, and I find that calming to design.'],
    '10':['Aurelia Genève','Slow is a luxury too. I tied the watch to the real time and kept the scroll cinematic, because patience is part of the brand.'],
@@ -36,7 +33,7 @@
    '35':['Frost Window','Writing your name on a fogged-up window is one of my favourite winter feelings, so I rebuilt it in the browser. Your finger writes in tiny ice crystals, the drips run down from each letter, and it quietly melts away again.'],
    '36':['Hologram Cube','This one feels like holding a tiny universe. Every creature in the cube is built from thousands of points in code, so it can fall apart like smoke when you open your hand and snap back together when you make a fist.']
   };
-  var FOLDERS=['01-salmon-sushi','02-brutalist-coffee','03-glass-saas','04-retro-arcade','05-3d-product','06-editorial-luxury','07-playful-bento','08-swiss-typographic','10-luxury-watch','12-clay-kids','14-memphis-pop','15-japanese-ink','16-art-deco','17-organic-nature','18-synthwave','20-architecture-blueprint','21-poke-bowl-builder','22-lemon-learning','23-kibori','24-kage','25-dark-souls-card','26-delhi-dusk','27-toastie','28-lucky-clover','29-christmas-gingerbread','30-mirror','31-leaf-mandala','32-ascii-tree','33-finger-garden','34-light-wall','35-frost-window','36-hologram-cube'];
+  var FOLDERS=['01-salmon-sushi','02-brutalist-coffee','05-3d-product','07-playful-bento','08-swiss-typographic','10-luxury-watch','12-clay-kids','14-memphis-pop','15-japanese-ink','16-art-deco','17-organic-nature','18-synthwave','20-architecture-blueprint','21-poke-bowl-builder','22-lemon-learning','23-kibori','24-kage','25-dark-souls-card','26-delhi-dusk','27-toastie','28-lucky-clover','29-christmas-gingerbread','30-mirror','31-leaf-mandala','32-ascii-tree','33-finger-garden','34-light-wall','35-frost-window','36-hologram-cube'];
   var m=location.pathname.match(/designs\/(\d\d)-[^\/]+/),num=m?m[1]:'',idx=num?parseInt(num,10)-1:-1;
   var n=NOTES[num]||['This design','One of my landing-page studies, designed and built by me.'];
   var here=document.currentScript?new URL('.',document.currentScript.src).href:'../_shared/';
